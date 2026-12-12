@@ -1,6 +1,6 @@
 {
   "name": "Filo Translate",
-  "short_name": "Filo",
+  "short_name": "Filo translate ",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

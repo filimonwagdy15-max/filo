@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>Filo Translate</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    html { min-height: 100%; }
+    body {
+      font-family: Arial;
+      text-align: center;
+      margin-top: 60px;
+      background: linear-gradient(135deg, #74ebd5, #acb6e5);
+      direction: rtl;
+      color: #333;
+    }
+    input, button, select {
+      padding: 10px;
+      font-size: 18px;
+      margin: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      max-width: 90%;
+    }
+    .input-container {
+      position: relative;
+      display: inline-block;
+      width: 80%;
+      max-width: 400px;
+    }
+    #inputText {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 45px !important;
+    }
+    #clearBtn {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 20px;
+      color: #888;
+    }
+    #micBtn {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 22px;
+      color: red;
+      transition: color 0.3s;
+    }
+    #sourceLang, #targetLang {
+      width: 40%;
+      max-width: 180px;
+    }
+    p#output {
+      max-width: 80%;
+      margin: 20px auto;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background-color: rgba(255, 255, 255, 0.8);
+      min-height: 24px;
+    }
+    #swapBtn {
+      font-size: 20px;
+      padding: 5px 10px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: #333;
+      margin: 0 5px;
+      vertical-align: middle;
+      border-radius: 50%;
+      transition: background-color 0.3s;
+    }
+    #swapBtn:hover { background-color: rgba(0, 0, 0, 0.1); }
+  </style>
+</head>
+<body>
+  <h2>Filo Translate</h2>
+
+  <div class="input-container">
+    <input type="text" id="inputText" placeholder="اكتب الكلمة أو اضغط المايك">
+    <span id="clearBtn">×</span>
+    <span id="micBtn">🎤</span>
+  </div>
+
+  <br>
+  <label>من:</label>
+  <select id="sourceLang"></select>
+  <button id="swapBtn" title="تبديل اللغات">🔄</button>
+  <label>إلى:</label>
+  <select id="targetLang"></select>
+
+  <br>
+  <button id="translateBtn">ترجم</button>
+  <button id="speakBtn">نطق الترجمة</button>
+
+  <p id="output">ستظهر الترجمة هنا...</p>
+
+  <script>
+    const LANGUAGES = [
+      ["auto","اكتشاف اللغة"],["ar","العربية"],["en","الإنجليزية"],["fr","الفرنسية"],
+      ["es","الإسبانية"],["de","الألمانية"],["zh-CN","الصينية (المبسطة)"],["ru","الروسية"],
+      ["ja","اليابانية"],["ko","الكورية"],["pt","البرتغالية"],["it","الإيطالية"],
+      ["tr","التركية"],["hi","الهندية"],["sv","السويدية"],["nl","الهولندية"],
+      ["pl","البولندية"],["el","اليونانية"],["th","التايلاندية"],["vi","الفيتنامية"],
+      ["id","الإندونيسية"],["uk","الأوكرانية"],["ro","الرومانية"],["hu","المجرية"],
+      ["cs","التشيكية"],["da","الدنماركية"],["fi","الفنلندية"],["no","النرويجية"],
+      ["he","العبرية"],["fa","الفارسية"],["ms","الماليزية"],["tl","الفلبينية"],
+      ["ur","الأردية"],["bn","البنغالية"],["ta","التاميلية"],["te","التيلوغوية"],
+      ["mr","الماراثية"],["gu","الغوجاراتية"],["pa","البنجابية"],["kn","الكنادية"],
+      ["ml","المالايالامية"],["ne","النيبالية"],["si","السنهالية"],["ka","الجورجية"],
+      ["am","الأمهرية"],["xh","الخوسا"],["zu","الزولو"],["af","الأفريكانية"],
+      ["sq","الألبانية"],["hy","الأرمنية"],["az","الأذربيجانية"],["eu","الباسكية"],
+      ["be","البيلاروسية"],["bs","البوسنية"],["bg","البلغارية"],["ca","الكتالونية"],
+      ["hr","الكرواتية"],["et","الإستونية"],["gl","الجاليكية"],["ha","الهوسا"],
+      ["is","الأيسلندية"],["ig","الإيغبو"],["ga","الأيرلندية"],["jw","الجاوية"],
+      ["kk","الكازاخستانية"],["km","الخميرية"],["lo","اللاوية"],["la","اللاتينية"],
+      ["lv","اللاتفية"],["lt","الليتوانية"],["mk","المقدونية"],["mg","المدغشقرية"],
+      ["mn","المنغولية"],["my","البورمية"],["sd","السندية"],["sr","الصربية"],
+      ["st","السوتو الجنوبية"],["sw","السواحلية"],["tg","الطاجيكية"],["tt","التتارية"],
+      ["ug","الأويغورية"],["uz","الأوزبكية"],["cy","الويلزية"],["yo","اليوروبا"],
+      ["sk","السلوفاكية"],["sl","السلوفينية"],["so","الصومالية"],["su","السوندانية"],
+      ["yi","اليديشية"],["haw","الهاوائية"],["ht","الكريول الهايتي"],["hmn","الهمونغ"],
+      ["ku","الكردية (كرمانجي)"]
+    ];
+
+    const $ = id => document.getElementById(id);
+    const EMPTY = "ستظهر الترجمة هنا...";
+
+    LANGUAGES.forEach(([code, name]) => {
+      $("sourceLang").add(new Option(name, code));
+      if (code !== "auto") $("targetLang").add(new Option(name, code));
+    });
+    $("sourceLang").value = "ar";
+    $("targetLang").value = "en";
+
+    $("swapBtn").addEventListener("click", () => {
+      const from = $("sourceLang").value;
+      const to = $("targetLang").value;
+      $("sourceLang").value = to;
+      $("targetLang").value = from === "auto" ? "en" : from;
+      $("inputText").value = "";
+      $("output").innerText = EMPTY;
+    });
+
+    async function translateText(text) {
+      const from = $("sourceLang").value;
+      const to = $("targetLang").value;
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        $("output").innerText = data[0].map(part => part[0]).join("");
+      } catch (err) {
+        $("output").innerText = "فشل في الترجمة";
+      }
+    }
+
+    $("translateBtn").addEventListener("click", () => {
+      const text = $("inputText").value;
+      if (text) translateText(text);
+    });
+
+    $("speakBtn").addEventListener("click", () => {
+      const text = $("output").innerText;
+      if (text && text !== EMPTY && window.speechSynthesis) {
+        const msg = new SpeechSynthesisUtterance(text);
+        msg.lang = $("targetLang").value;
+        window.speechSynthesis.speak(msg);
+      }
+    });
+
+    $("clearBtn").addEventListener("click", () => {
+      $("inputText").value = "";
+    });
+
+    function useKeyboardMic() {
+      alert("المايك المباشر مش متاح هنا. دوس على المايك اللي في الكيبورد واتكلم، وبعدين دوس ترجم.");
+      $("inputText").focus();
+    }
+
+    $("micBtn").addEventListener("click", async () => {
+      const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechAPI) return useKeyboardMic();
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(track => track.stop());
+        } catch (err) {
+          return useKeyboardMic();
+        }
+      }
+
+      const recognition = new SpeechAPI();
+      const from = $("sourceLang").value;
+      if (from !== "auto") recognition.lang = from;
+
+      recognition.onresult = event => {
+        const result = event.results[0][0].transcript;
+        $("inputText").value = result;
+        translateText(result);
+      };
+      recognition.onerror = event => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          useKeyboardMic();
+        } else {
+          alert("حدث خطأ أثناء استخدام الميكروفون: " + event.error);
+        }
+      };
+      recognition.onend = () => { $("micBtn").style.color = "red"; };
+
+      $("micBtn").style.color = "blue";
+      recognition.start();
+    });
+  </script>
+</body>
+</html>

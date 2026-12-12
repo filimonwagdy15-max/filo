@@ -212,5 +212,190 @@
       recognition.start();
     });
   </script>
+  <script>
+(() => {
+  const out = document.getElementById("output");
+  const input = document.getElementById("inputText");
+  let source = "";
+  new MutationObserver(() => source = input.value)
+    .observe(out, { childList: true });
+
+  let words = [];
+  try { words = JSON.parse(localStorage.getItem("filoWords")) || []; } catch (e) {}
+  const store = () => {
+    try { localStorage.setItem("filoWords", JSON.stringify(words)); }
+    catch (e) { alert("مقدرتش أحفظ"); }
+  };
+  const make = (tag, text) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  };
+
+  const saveBtn = make("button", "⭐ احفظ");
+  const listBtn = make("button", "📚 كلماتي");
+  const list = make("div", "");
+  list.hidden = true;
+  out.after(saveBtn, listBtn, list);
+
+  function show() {
+    list.textContent = words.length ? "" : "لسه مفيش كلمات";
+    words.forEach(([word, meaning], i) => {
+      const card = make("details", "");
+      card.style.margin = "12px";
+      const del = make("button", "مسح");
+      del.onclick = () => { words.splice(i, 1); store(); show(); };
+      card.append(make("summary", word), make("p", meaning), del);
+      list.append(card);
+    });
+  }
+
+  saveBtn.onclick = () => {
+    const meaning = out.textContent;
+    if (!source || meaning.startsWith("ستظهر") || meaning === "فشل في الترجمة")
+      return alert("ترجم كلمة الأول");
+    if (!words.some(w => w[0] === source && w[1] === meaning)) {
+      words.unshift([source, meaning]);
+      store();
+    }
+    list.hidden = false;
+    show();
+  };
+  listBtn.onclick = () => { list.hidden = !list.hidden; show(); };
+
+  // منع تعليق المايك
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    const start = SR.prototype.start;
+    let current;
+    SR.prototype.start = function () {
+      if (current) {
+        current.onerror = current.onend = null;
+        current.abort();
+      }
+      current = this;
+      const timer = setTimeout(() => { this.onerror = null; this.abort(); }, 10000);
+      this.addEventListener("end", () => clearTimeout(timer));
+      start.call(this);
+    };
+  }
+})();
+  </script>
+  <style>
+  html { background: radial-gradient(circle at top left, #25185c, transparent 55%), radial-gradient(circle at bottom right, #063247, transparent 55%), #07061a fixed; }
+  body { background: none; color: #f1efff; }
+  h2 { font-size: 34px; background: linear-gradient(90deg, #ff2db5, #8b2cff, #16b8f3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  input, select { background: #17142e; color: #fff; border: 1px solid #5a45b8; }
+  button { background: linear-gradient(90deg, #16b8f3, #8b2cff, #e52bc0); color: #fff; border: none; }
+  #swapBtn { color: #fff; background: #17142e; }
+  p#output { background: #17142e; border: 1px solid #5a45b8; }
+  details { background: #17142e; border: 1px solid #5a45b8; border-radius: 8px; padding: 10px; margin: 10px auto; max-width: 80%; }
+</style>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const out = $("output"), input = $("inputText");
+  let source = "";
+  new MutationObserver(() => source = input.value).observe(out, { childList: true });
+
+  const make = (tag, text) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  };
+  const translation = () => {
+    const t = out.textContent;
+    return t.startsWith("ستظهر") || t === "فشل في الترجمة" ? "" : t;
+  };
+
+  // النطق البطيء
+  const slowBtn = make("button", "🐢 نطق بطيء");
+  slowBtn.onclick = () => {
+    const text = translation();
+    if (!text || !window.speechSynthesis) return;
+    const msg = new SpeechSynthesisUtterance(text);
+    msg.lang = $("targetLang").value;
+    msg.rate = 0.5;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(msg);
+  };
+  $("speakBtn").after(slowBtn);
+
+  // النسخ
+  const copyBtn = make("button", "📋 نسخ");
+  copyBtn.onclick = async () => {
+    const text = translation();
+    if (!text) return alert("ترجم كلمة الأول");
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = "✅ اتنسخ";
+      setTimeout(() => copyBtn.textContent = "📋 نسخ", 1500);
+    } catch (e) { alert("مقدرتش أنسخ"); }
+  };
+
+  // كلماتي
+  let words = [];
+  try { words = JSON.parse(localStorage.getItem("filoWords")) || []; } catch (e) {}
+  const store = () => {
+    try { localStorage.setItem("filoWords", JSON.stringify(words)); }
+    catch (e) { alert("مقدرتش أحفظ"); }
+  };
+  const saveBtn = make("button", "⭐ احفظ");
+  const listBtn = make("button", "📚 كلماتي");
+  const list = make("div", "");
+  list.hidden = true;
+  out.after(copyBtn, saveBtn, listBtn, list);
+
+  function show() {
+    list.textContent = words.length ? "" : "لسه مفيش كلمات";
+    words.forEach(([word, meaning], i) => {
+      const card = make("details", "");
+      const del = make("button", "مسح");
+      del.onclick = () => { words.splice(i, 1); store(); show(); };
+      card.append(make("summary", word), make("p", meaning), del);
+      list.append(card);
+    });
+  }
+  saveBtn.onclick = () => {
+    const meaning = translation();
+    if (!source || !meaning) return alert("ترجم كلمة الأول");
+    if (!words.some(w => w[0] === source && w[1] === meaning)) {
+      words.unshift([source, meaning]);
+      store();
+    }
+    list.hidden = false;
+    show();
+  };
+  listBtn.onclick = () => { list.hidden = !list.hidden; show(); };
+
+  // إصلاح تعليق المايك
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    const start = SR.prototype.start;
+    let current;
+    const messages = {
+      "no-speech": "مسمعتش صوت، دوس على المايك وجرب تاني.",
+      "audio-capture": "المايك مشغول، اقفل أي تطبيق بيسجل وجرب تاني.",
+      "network": "النت ضعيف، اتأكد من الاتصال."
+    };
+    SR.prototype.start = function () {
+      if (current) {
+        current.onerror = current.onend = null;
+        current.abort();
+      }
+      current = this;
+      const original = this.onerror;
+      this.onerror = e => {
+        if (e.error === "aborted") return;
+        if (messages[e.error]) alert(messages[e.error]);
+        else if (original) original.call(this, e);
+      };
+      const timer = setTimeout(() => this.abort(), 15000);
+      this.addEventListener("end", () => clearTimeout(timer));
+      start.call(this);
+    };
+  }
+})();
+</script>
 </body>
 </html>

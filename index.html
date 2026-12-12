@@ -190,15 +190,6 @@
       const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechAPI) return useKeyboardMic();
 
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach(track => track.stop());
-        } catch (err) {
-          return useKeyboardMic();
-        }
-      }
-
       const recognition = new SpeechAPI();
       const from = $("sourceLang").value;
       if (from !== "auto") recognition.lang = from;

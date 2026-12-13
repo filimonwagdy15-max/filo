@@ -375,5 +375,39 @@ fill();
 setUI(ui);
 route();
 </script>
+  <script>
+// إصلاح المايك
+$("from").value = "ar";
+all(".to").forEach(s => s.value = "en");
+let listener = null;
+$("mic").onclick = () => {
+  if (listener) return listener.stop();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return show(T.micError);
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const from = $("from").value === "auto" ? "ar" : $("from").value;
+  const r = listener = new SR();
+  r.lang = {ar:"ar-EG", en:"en-US", fr:"fr-FR", es:"es-ES", de:"de-DE"}[from] || from;
+  r.interimResults = true;
+  let text = "", error = "";
+  const timer = setTimeout(() => r.stop(), 15000);
+  r.onresult = e => {
+    text = [...e.results].map(x => x[0].transcript).join("");
+    $("input").value = text;
+  };
+  r.onerror = e => error = e.error;
+  r.onend = () => {
+    clearTimeout(timer);
+    listener = null;
+    $("mic").style.color = "red";
+    if (text) run();
+    else show(`${T.micError} (${error || "no-speech"}) - ${langName(from, ui)}`);
+  };
+  reset();
+  show(`${T.listen} (${langName(from, ui)})`);
+  $("mic").style.color = "blue";
+  try { r.start(); } catch (e) { r.onend(); }
+};
+  </script>
 </body>
 </html>

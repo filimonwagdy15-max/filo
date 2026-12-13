@@ -1,332 +1,310 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <title>Filo Translate</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
-    html { min-height: 100%; }
-    body {
-      font-family: Arial;
-      text-align: center;
-      margin-top: 60px;
-      background: linear-gradient(135deg, #74ebd5, #acb6e5);
-      direction: rtl;
-      color: #333;
-    }
-    input, button, select {
-      padding: 10px;
-      font-size: 18px;
-      margin: 10px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-      max-width: 90%;
-    }
-    .input-container {
-      position: relative;
-      display: inline-block;
-      width: 80%;
-      max-width: 400px;
-    }
-    #inputText {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 10px 45px !important;
-    }
-    #clearBtn {
-      position: absolute;
-      right: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      cursor: pointer;
-      font-size: 20px;
-      color: #888;
-    }
-    #micBtn {
-      position: absolute;
-      left: 15px;
-      top: 50%;
-      transform: translateY(-50%);
-      cursor: pointer;
-      font-size: 22px;
-      color: red;
-      transition: color 0.3s;
-    }
-    #sourceLang, #targetLang {
-      width: 40%;
-      max-width: 180px;
-    }
-    p#output {
-      max-width: 80%;
-      margin: 20px auto;
-      padding: 15px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      background-color: rgba(255, 255, 255, 0.8);
-      min-height: 24px;
-    }
-    #swapBtn {
-      font-size: 20px;
-      padding: 5px 10px;
-      border: none;
-      background: none;
-      cursor: pointer;
-      color: #333;
-      margin: 0 5px;
-      vertical-align: middle;
-      border-radius: 50%;
-      transition: background-color 0.3s;
-    }
-    #swapBtn:hover { background-color: rgba(0, 0, 0, 0.1); }
-  </style>
+<meta charset="UTF-8">
+<title>Filo Translate</title>
+<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html{min-height:100%;background:radial-gradient(circle at top left,#25185c,transparent 55%),radial-gradient(circle at bottom right,#063247,transparent 55%),#07061a fixed}
+body{margin:0 auto;max-width:500px;padding:12px;font-family:Arial;color:#f1efff;text-align:center}
+[hidden]{display:none!important}
+h2{font-size:30px;background:linear-gradient(90deg,#ff2db5,#8b2cff,#16b8f3);-webkit-background-clip:text;background-clip:text;color:transparent}
+header{display:flex;justify-content:space-between}
+button,select,input,textarea,.btn{font:18px Arial;margin:6px;padding:11px;border-radius:10px;border:1px solid #5a45b8;background:#17142e;color:#fff}
+button,.btn{background:linear-gradient(90deg,#16b8f3,#8b2cff,#e52bc0);border:0;display:inline-block}
+.big{display:block;width:100%;margin:18px 0;padding:34px;font-size:22px}
+textarea,#search{box-sizing:border-box;width:100%;margin:6px 0}
+select{max-width:42%}
+#output,details{background:#17142e;border:1px solid #5a45b8;border-radius:10px;padding:14px;margin:10px 0;min-height:22px;white-space:pre-wrap}
+#list button{display:block;width:100%;margin:5px 0;background:#17142e;border:1px solid #5a45b8}
+canvas{max-width:100%;border-radius:10px}
+.status{min-height:22px;margin:8px}
+</style>
 </head>
 <body>
-  <h2>Filo Translate</h2>
+<header><button id="back">⬅</button><button id="gear">⚙️</button></header>
+<h2>Filo Translate</h2>
 
-  <div class="input-container">
-    <input type="text" id="inputText" placeholder="اكتب الكلمة أو اضغط المايك">
-    <span id="clearBtn">×</span>
-    <span id="micBtn">🎤</span>
-  </div>
+<section id="home">
+  <button class="big" data-go="speak" data-t="speak"></button>
+  <button class="big" data-go="camera" data-t="camera"></button>
+</section>
 
-  <br>
-  <label>من:</label>
-  <select id="sourceLang"></select>
-  <button id="swapBtn" title="تبديل اللغات">🔄</button>
-  <label>إلى:</label>
-  <select id="targetLang"></select>
+<section id="speak" hidden>
+  <div><span data-t="from"></span> <select id="from"></select>
+  <button id="swap">🔄</button>
+  <span data-t="to"></span> <select class="to"></select></div>
+  <textarea id="input" rows="3"></textarea>
+  <button id="mic">🎤</button><button id="go" data-t="translate"></button><button id="clear">✖</button>
+  <div class="status" id="st1"></div>
+  <div id="output" dir="auto"></div>
+  <button id="say">🔊</button><button id="slow">🐢</button>
+  <button id="copy" data-t="copy"></button><button id="save" data-t="save"></button>
+  <button id="showWords" data-t="words"></button>
+  <div id="words" hidden></div>
+</section>
 
-  <br>
-  <button id="translateBtn">ترجم</button>
-  <button id="speakBtn">نطق الترجمة</button>
+<section id="camera" hidden>
+  <div><span data-t="from"></span> <select id="camFrom"></select>
+  <span data-t="to"></span> <select class="to"></select></div>
+  <label class="btn"><span data-t="shoot"></span><input type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="btn"><span data-t="gallery"></span><input type="file" accept="image/*" hidden></label>
+  <div class="status" id="st2"></div>
+  <canvas id="canvas" hidden></canvas>
+</section>
 
-  <p id="output">ستظهر الترجمة هنا...</p>
+<section id="set" hidden>
+  <h3>Choose your language</h3>
+  <input id="search" type="search" placeholder="🔍 Search / ابحث">
+  <div id="list"></div>
+</section>
 
-  <script>
-    const LANGUAGES = [
-      ["auto","اكتشاف اللغة"],["ar","العربية"],["en","الإنجليزية"],["fr","الفرنسية"],
-      ["es","الإسبانية"],["de","الألمانية"],["zh-CN","الصينية (المبسطة)"],["ru","الروسية"],
-      ["ja","اليابانية"],["ko","الكورية"],["pt","البرتغالية"],["it","الإيطالية"],
-      ["tr","التركية"],["hi","الهندية"],["sv","السويدية"],["nl","الهولندية"],
-      ["pl","البولندية"],["el","اليونانية"],["th","التايلاندية"],["vi","الفيتنامية"],
-      ["id","الإندونيسية"],["uk","الأوكرانية"],["ro","الرومانية"],["hu","المجرية"],
-      ["cs","التشيكية"],["da","الدنماركية"],["fi","الفنلندية"],["no","النرويجية"],
-      ["he","العبرية"],["fa","الفارسية"],["ms","الماليزية"],["tl","الفلبينية"],
-      ["ur","الأردية"],["bn","البنغالية"],["ta","التاميلية"],["te","التيلوغوية"],
-      ["mr","الماراثية"],["gu","الغوجاراتية"],["pa","البنجابية"],["kn","الكنادية"],
-      ["ml","المالايالامية"],["ne","النيبالية"],["si","السنهالية"],["ka","الجورجية"],
-      ["am","الأمهرية"],["xh","الخوسا"],["zu","الزولو"],["af","الأفريكانية"],
-      ["sq","الألبانية"],["hy","الأرمنية"],["az","الأذربيجانية"],["eu","الباسكية"],
-      ["be","البيلاروسية"],["bs","البوسنية"],["bg","البلغارية"],["ca","الكتالونية"],
-      ["hr","الكرواتية"],["et","الإستونية"],["gl","الجاليكية"],["ha","الهوسا"],
-      ["is","الأيسلندية"],["ig","الإيغبو"],["ga","الأيرلندية"],["jw","الجاوية"],
-      ["kk","الكازاخستانية"],["km","الخميرية"],["lo","اللاوية"],["la","اللاتينية"],
-      ["lv","اللاتفية"],["lt","الليتوانية"],["mk","المقدونية"],["mg","المدغشقرية"],
-      ["mn","المنغولية"],["my","البورمية"],["sd","السندية"],["sr","الصربية"],
-      ["st","السوتو الجنوبية"],["sw","السواحلية"],["tg","الطاجيكية"],["tt","التتارية"],
-      ["ug","الأويغورية"],["uz","الأوزبكية"],["cy","الويلزية"],["yo","اليوروبا"],
-      ["sk","السلوفاكية"],["sl","السلوفينية"],["so","الصومالية"],["su","السوندانية"],
-      ["yi","اليديشية"],["haw","الهاوائية"],["ht","الكريول الهايتي"],["hmn","الهمونغ"],
-      ["ku","الكردية (كرمانجي)"]
-    ];
-
-    const $ = id => document.getElementById(id);
-    const EMPTY = "ستظهر الترجمة هنا...";
-
-    LANGUAGES.forEach(([code, name]) => {
-      $("sourceLang").add(new Option(name, code));
-      if (code !== "auto") $("targetLang").add(new Option(name, code));
-    });
-    $("sourceLang").value = "ar";
-    $("targetLang").value = "en";
-
-    $("swapBtn").addEventListener("click", () => {
-      const from = $("sourceLang").value;
-      const to = $("targetLang").value;
-      $("sourceLang").value = to;
-      $("targetLang").value = from === "auto" ? "en" : from;
-      $("inputText").value = "";
-      $("output").innerText = EMPTY;
-    });
-
-    async function translateText(text) {
-      const from = $("sourceLang").value;
-      const to = $("targetLang").value;
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
-      try {
-        const res = await fetch(url);
-        const data = await res.json();
-        $("output").innerText = data[0].map(part => part[0]).join("");
-      } catch (err) {
-        $("output").innerText = "فشل في الترجمة";
-      }
-    }
-
-    $("translateBtn").addEventListener("click", () => {
-      const text = $("inputText").value;
-      if (text) translateText(text);
-    });
-
-    $("speakBtn").addEventListener("click", () => {
-      const text = $("output").innerText;
-      if (text && text !== EMPTY && window.speechSynthesis) {
-        const msg = new SpeechSynthesisUtterance(text);
-        msg.lang = $("targetLang").value;
-        window.speechSynthesis.speak(msg);
-      }
-    });
-
-    $("clearBtn").addEventListener("click", () => {
-      $("inputText").value = "";
-    });
-
-    function useKeyboardMic() {
-      alert("المايك المباشر مش متاح هنا. دوس على المايك اللي في الكيبورد واتكلم، وبعدين دوس ترجم.");
-      $("inputText").focus();
-    }
-
-    $("micBtn").addEventListener("click", async () => {
-      const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechAPI) return useKeyboardMic();
-
-      const recognition = new SpeechAPI();
-      const from = $("sourceLang").value;
-      if (from !== "auto") recognition.lang = from;
-
-      recognition.onresult = event => {
-        const result = event.results[0][0].transcript;
-        $("inputText").value = result;
-        translateText(result);
-      };
-      recognition.onerror = event => {
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          useKeyboardMic();
-        } else {
-          alert("حدث خطأ أثناء استخدام الميكروفون: " + event.error);
-        }
-      };
-      recognition.onend = () => { $("micBtn").style.color = "red"; };
-
-      $("micBtn").style.color = "blue";
-      recognition.start();
-    });
-  </script>
-  <style>
-  html { background: radial-gradient(circle at top left, #25185c, transparent 55%), radial-gradient(circle at bottom right, #063247, transparent 55%), #07061a fixed; }
-  body { background: none; color: #f1efff; }
-  h2 { font-size: 34px; background: linear-gradient(90deg, #ff2db5, #8b2cff, #16b8f3); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  input, select { background: #17142e; color: #fff; border: 1px solid #5a45b8; }
-  button { background: linear-gradient(90deg, #16b8f3, #8b2cff, #e52bc0); color: #fff; border: none; }
-  #swapBtn { color: #fff; background: #17142e; }
-  p#output { background: #17142e; border: 1px solid #5a45b8; }
-  details { background: #17142e; border: 1px solid #5a45b8; border-radius: 8px; padding: 10px; margin: 10px auto; max-width: 80%; }
-</style>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const out = $("output"), input = $("inputText");
-  let source = "";
-  new MutationObserver(() => source = input.value).observe(out, { childList: true });
+const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
+const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
+const RTL = ["ar","fa","he","ur","sd","ug","yi"];
+const AR = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",auto:"اكتشاف اللغة"};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",auto:"Detect language"};
 
-  const make = (tag, text) => {
-    const el = document.createElement(tag);
-    el.textContent = text;
-    return el;
-  };
-  const translation = () => {
-    const t = out.textContent;
-    return t.startsWith("ستظهر") || t === "فشل في الترجمة" ? "" : t;
-  };
+const $ = id => document.getElementById(id);
+const all = s => document.querySelectorAll(s);
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let ui = read("filoUI", "ar"), T = AR, detected = "en", job = 0;
 
-  // النطق البطيء
-  const slowBtn = make("button", "🐢 نطق بطيء");
-  slowBtn.onclick = () => {
-    const text = translation();
-    if (!text || !window.speechSynthesis) return;
-    const msg = new SpeechSynthesisUtterance(text);
-    msg.lang = $("targetLang").value;
-    msg.rate = 0.5;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(msg);
-  };
-  $("speakBtn").after(slowBtn);
+function langName(code, locale) {
+  const c = {jw:"jv", tl:"fil"}[code] || code;
+  try { return new Intl.DisplayNames([locale], {type:"language"}).of(c); } catch (e) { return code; }
+}
 
-  // النسخ
-  const copyBtn = make("button", "📋 نسخ");
-  copyBtn.onclick = async () => {
-    const text = translation();
-    if (!text) return alert("ترجم كلمة الأول");
+async function translate(text, from, to) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 12000);
+  try {
+    const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`, {signal: stop.signal});
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    return {text: data[0].map(p => p[0]).join(""), lang: data[2]};
+  } finally { clearTimeout(timer); }
+}
+
+function fill() {
+  const values = {from: $("from").value || "en", camFrom: $("camFrom").value || "en", to: all(".to")[0].value || "ar"};
+  const make = c => new Option(langName(c, ui), c);
+  $("from").replaceChildren(new Option(T.auto, "auto"), ...CODES.map(make));
+  $("camFrom").replaceChildren(...CODES.filter(c => OCR[c]).map(make));
+  all(".to").forEach(s => { s.replaceChildren(...CODES.map(make)); s.value = values.to; });
+  $("from").value = values.from;
+  $("camFrom").value = values.camFrom;
+}
+
+async function setUI(code) {
+  let next = code === "ar" ? AR : code === "en" ? EN : read("filoT_" + code, null);
+  if (!next) {
+    $("list").textContent = T.work;
     try {
-      await navigator.clipboard.writeText(text);
-      copyBtn.textContent = "✅ اتنسخ";
-      setTimeout(() => copyBtn.textContent = "📋 نسخ", 1500);
-    } catch (e) { alert("مقدرتش أنسخ"); }
-  };
-
-  // كلماتي
-  let words = [];
-  try { words = JSON.parse(localStorage.getItem("filoWords")) || []; } catch (e) {}
-  const store = () => {
-    try { localStorage.setItem("filoWords", JSON.stringify(words)); }
-    catch (e) { alert("مقدرتش أحفظ"); }
-  };
-  const saveBtn = make("button", "⭐ احفظ");
-  const listBtn = make("button", "📚 كلماتي");
-  const list = make("div", "");
-  list.hidden = true;
-  out.after(copyBtn, saveBtn, listBtn, list);
-
-  function show() {
-    list.textContent = words.length ? "" : "لسه مفيش كلمات";
-    words.forEach(([word, meaning], i) => {
-      const card = make("details", "");
-      const del = make("button", "مسح");
-      del.onclick = () => { words.splice(i, 1); store(); show(); };
-      card.append(make("summary", word), make("p", meaning), del);
-      list.append(card);
-    });
+      const entries = await Promise.all(Object.entries(EN).map(async ([k, v]) => [k, (await translate(v, "en", code)).text]));
+      next = Object.fromEntries(entries);
+      write("filoT_" + code, next);
+    } catch (e) { alert(T.error); showList(); return false; }
   }
-  saveBtn.onclick = () => {
-    const meaning = translation();
-    if (!source || !meaning) return alert("ترجم كلمة الأول");
-    if (!words.some(w => w[0] === source && w[1] === meaning)) {
-      words.unshift([source, meaning]);
-      store();
-    }
-    list.hidden = false;
-    show();
-  };
-  listBtn.onclick = () => { list.hidden = !list.hidden; show(); };
+  ui = code; T = next; write("filoUI", code);
+  document.documentElement.lang = code;
+  document.documentElement.dir = RTL.includes(code) ? "rtl" : "ltr";
+  all("[data-t]").forEach(el => el.textContent = T[el.dataset.t]);
+  $("input").placeholder = T.type;
+  fill(); showList();
+  return true;
+}
 
-  // إصلاح تعليق المايك
+function showList() {
+  const q = $("search").value.trim().toLowerCase();
+  $("list").replaceChildren(...CODES.map(c => [c, `${langName(c, "ar")} – ${langName(c, "en")}`])
+    .filter(([, label]) => label.toLowerCase().includes(q))
+    .map(([c, label]) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.onclick = async () => { if (await setUI(c)) location.hash = ""; };
+      return b;
+    }));
+}
+$("search").oninput = showList;
+
+function route() {
+  const page = location.hash.slice(1) || "home";
+  all("section").forEach(s => s.hidden = s.id !== page);
+  $("back").style.visibility = page === "home" ? "hidden" : "visible";
+}
+addEventListener("hashchange", route);
+all("[data-go]").forEach(b => b.onclick = () => location.hash = b.dataset.go);
+$("gear").onclick = () => location.hash = "set";
+$("back").onclick = () => location.hash = "";
+all(".to").forEach(s => s.onchange = () => { all(".to").forEach(o => o.value = s.value); reset(); });
+$("from").onchange = reset;
+
+// الترجمة بالكتابة والكلام
+function reset() { job++; $("output").textContent = ""; $("st1").textContent = ""; }
+async function run() {
+  const text = $("input").value.trim();
+  if (!text) return;
+  reset();
+  const mine = job;
+  $("st1").textContent = T.work;
+  try {
+    const r = await translate(text, $("from").value, all(".to")[0].value);
+    if (mine !== job) return;
+    detected = r.lang;
+    $("output").textContent = r.text;
+    $("st1").textContent = T.done;
+  } catch (e) { if (mine === job) $("st1").textContent = T.error; }
+}
+$("go").onclick = run;
+$("input").oninput = reset;
+$("clear").onclick = () => { $("input").value = ""; reset(); };
+
+// العكس: اللغات والكلام مع بعض
+$("swap").onclick = () => {
+  const text = $("input").value, result = $("output").textContent;
+  let from = $("from").value;
+  if (from === "auto") from = CODES.includes(detected) ? detected : "en";
+  $("from").value = all(".to")[0].value;
+  all(".to").forEach(s => s.value = from);
+  reset();
+  if (result) { $("input").value = result; $("output").textContent = text; }
+  else $("input").value = text;
+};
+
+function speak(rate) {
+  const text = $("output").textContent;
+  if (!text || !window.speechSynthesis) return;
+  const m = new SpeechSynthesisUtterance(text);
+  m.lang = all(".to")[0].value;
+  m.rate = rate;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(m);
+}
+$("say").onclick = () => speak(1);
+$("slow").onclick = () => speak(0.5);
+
+function flash(button, key) {
+  button.textContent = T[key];
+  setTimeout(() => button.textContent = T[button.dataset.t], 1500);
+}
+$("copy").onclick = async () => {
+  const text = $("output").textContent;
+  if (!text) return alert(T.first);
+  try { await navigator.clipboard.writeText(text); flash($("copy"), "copied"); }
+  catch (e) { alert(T.error); }
+};
+
+let words = read("filoWords", []);
+function showWords() {
+  $("words").replaceChildren(...words.map(([w, m], i) => {
+    const card = document.createElement("details");
+    const s = document.createElement("summary"), p = document.createElement("p"), b = document.createElement("button");
+    s.textContent = w; p.textContent = m; b.textContent = T.del;
+    b.onclick = () => { words.splice(i, 1); write("filoWords", words); showWords(); };
+    card.append(s, p, b);
+    return card;
+  }));
+  if (!words.length) $("words").textContent = T.empty;
+}
+$("save").onclick = () => {
+  const w = $("input").value.trim(), m = $("output").textContent;
+  if (!w || !m) return alert(T.first);
+  if (!words.some(x => x[0] === w && x[1] === m)) words.unshift([w, m]);
+  write("filoWords", words);
+  flash($("save"), "saved");
+  showWords();
+};
+$("showWords").onclick = () => { $("words").hidden = !$("words").hidden; showWords(); };
+
+let rec = null;
+$("mic").onclick = () => {
+  if (rec) return rec.stop();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SR) {
-    const start = SR.prototype.start;
-    let current;
-    const messages = {
-      "no-speech": "مسمعتش صوت، دوس على المايك وجرب تاني.",
-      "audio-capture": "المايك مشغول، اقفل أي تطبيق بيسجل وجرب تاني.",
-      "network": "النت ضعيف، اتأكد من الاتصال."
+  if (!SR) return $("st1").textContent = T.micError;
+  const r = rec = new SR();
+  if ($("from").value !== "auto") r.lang = $("from").value;
+  let heard = false, failed = false;
+  const timer = setTimeout(() => r.abort(), 15000);
+  r.onresult = e => { heard = true; $("input").value = e.results[0][0].transcript; run(); };
+  r.onerror = e => { failed = true; $("st1").textContent = `${T.micError} (${e.error})`; };
+  r.onend = () => {
+    clearTimeout(timer); rec = null; $("mic").textContent = "🎤";
+    if (!heard && !failed) $("st1").textContent = T.micError;
+  };
+  reset();
+  $("st1").textContent = T.listen;
+  $("mic").textContent = "⏹️";
+  try { r.start(); } catch (e) { r.onend(); }
+};
+
+// الترجمة بالكاميرا
+let busy = false;
+async function camera(file) {
+  if (!file || busy) return;
+  busy = true;
+  const status = $("st2"), canvas = $("canvas"), ctx = canvas.getContext("2d", {willReadFrequently: true});
+  const from = $("camFrom").value, to = all(".to")[0].value;
+  let worker, timer, over = false;
+  status.textContent = T.work;
+  canvas.hidden = true;
+  try {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 1800 / Math.max(img.width, img.height));
+    canvas.width = img.width * scale; canvas.height = img.height * scale;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.hidden = false;
+    const read = async () => {
+      const w = await Tesseract.createWorker(OCR[from], 1, {logger: m => {
+        if (!over && m.status === "recognizing text") status.textContent = `${T.work} ${Math.round(m.progress * 100)}%`;
+      }});
+      if (over) { w.terminate(); return; }
+      worker = w;
+      return (await w.recognize(canvas)).data.lines;
     };
-    SR.prototype.start = function () {
-      if (current) {
-        current.onerror = current.onend = null;
-        current.abort();
-      }
-      current = this;
-      const original = this.onerror;
-      this.onerror = e => {
-        if (e.error === "aborted") return;
-        if (messages[e.error]) alert(messages[e.error]);
-        else if (original) original.call(this, e);
-      };
-      const timer = setTimeout(() => this.abort(), 15000);
-      this.addEventListener("end", () => clearTimeout(timer));
-      start.call(this);
-    };
+    const limit = new Promise((_, no) => timer = setTimeout(() => no(new Error("timeout")), 90000));
+    const lines = (await Promise.race([read(), limit])).filter(l => l.confidence > 45 && l.text.trim().length > 1);
+    if (!lines.length) { status.textContent = T.noText; return; }
+    status.textContent = T.work;
+    const done = [];
+    for (let i = 0; i < lines.length; i += 5) {
+      done.push(...await Promise.all(lines.slice(i, i + 5).map(l => translate(l.text.trim(), from, to))));
+    }
+    lines.forEach((l, i) => draw(ctx, l.bbox, done[i].text, to));
+    status.textContent = T.done;
+  } catch (e) {
+    status.textContent = T.error;
+  } finally {
+    over = true; busy = false; clearTimeout(timer);
+    if (worker) worker.terminate();
   }
-})();
+}
+
+// يغطي السطر الأصلي ويكتب الترجمة مكانه
+function draw(ctx, b, text, to) {
+  const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  const [r, g, bl] = ctx.getImageData(Math.max(0, b.x0 - 3), Math.max(0, b.y0 - 3), 1, 1).data;
+  ctx.fillStyle = `rgb(${r},${g},${bl})`;
+  ctx.fillRect(b.x0 - 2, b.y0 - 2, w + 4, h + 4);
+  ctx.fillStyle = r * 0.3 + g * 0.6 + bl * 0.1 > 140 ? "#000" : "#fff";
+  let size = h * 0.85;
+  ctx.font = `${size}px Arial`;
+  const wide = ctx.measureText(text).width;
+  if (wide > w) ctx.font = `${size * w / wide}px Arial`;
+  ctx.direction = RTL.includes(to) ? "rtl" : "ltr";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, b.x0 + w / 2, b.y0 + h / 2, w);
+}
+all("input[type=file]").forEach(i => i.onchange = () => { camera(i.files[0]); i.value = ""; });
+
+fill();
+setUI(ui);
+route();
 </script>
 </body>
 </html>

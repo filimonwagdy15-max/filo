@@ -7,17 +7,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 html{min-height:100%;background:radial-gradient(circle at top left,#25185c,transparent 55%),radial-gradient(circle at bottom right,#063247,transparent 55%),#07061a fixed}
-body{margin:0 auto;max-width:500px;padding:12px;font-family:Arial;color:#f1efff;text-align:center}
+body{font-family:Arial;text-align:center;margin-top:60px;color:#f1efff}
 [hidden]{display:none!important}
-h2{font-size:30px;background:linear-gradient(90deg,#ff2db5,#8b2cff,#16b8f3);-webkit-background-clip:text;background-clip:text;color:transparent}
-header{display:flex;justify-content:space-between}
-button,select,input,textarea,.btn{font:18px Arial;margin:6px;padding:11px;border-radius:10px;border:1px solid #5a45b8;background:#17142e;color:#fff}
-button,.btn{background:linear-gradient(90deg,#16b8f3,#8b2cff,#e52bc0);border:0;display:inline-block}
-.big{display:block;width:100%;margin:18px 0;padding:34px;font-size:22px}
-textarea,#search{box-sizing:border-box;width:100%;margin:6px 0}
-select{max-width:42%}
-#output,details{background:#17142e;border:1px solid #5a45b8;border-radius:10px;padding:14px;margin:10px 0;min-height:22px;white-space:pre-wrap}
-#list button{display:block;width:100%;margin:5px 0;background:#17142e;border:1px solid #5a45b8}
+h2{font-size:34px;background:linear-gradient(90deg,#ff2db5,#8b2cff,#16b8f3);-webkit-background-clip:text;background-clip:text;color:transparent}
+header button{position:absolute;top:0;margin:8px}
+#back{left:0}#gear{right:0}
+input,button,select,.btn{padding:10px;font-size:18px;margin:10px;border-radius:8px;border:1px solid #5a45b8;max-width:90%;background:#17142e;color:#fff;font-family:Arial}
+button,.btn{background:linear-gradient(90deg,#16b8f3,#8b2cff,#e52bc0);border:none;display:inline-block}
+.input-container{position:relative;display:inline-block;width:80%;max-width:400px}
+#input{width:100%;box-sizing:border-box;padding:10px 45px}
+#clear{position:absolute;right:15px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:20px;color:#888}
+#mic{position:absolute;left:15px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:22px;color:red}
+#speak select{width:40%;max-width:180px}
+#swap{font-size:20px;padding:5px 10px;background:#17142e;margin:0 5px;vertical-align:middle;border-radius:50%}
+p#output{max-width:80%;margin:20px auto;padding:15px;border:1px solid #5a45b8;border-radius:8px;background:#17142e;min-height:24px;white-space:pre-wrap}
+details{background:#17142e;border:1px solid #5a45b8;border-radius:8px;padding:10px;margin:10px auto;max-width:80%}
+.big{display:block;width:80%;max-width:400px;margin:18px auto;padding:34px;font-size:22px}
+#search{width:80%}
+#list button{display:block;width:90%;margin:5px auto;background:#17142e;border:1px solid #5a45b8}
+#camera select{width:38%}
 canvas{max-width:100%;border-radius:10px}
 .status{min-height:22px;margin:8px}
 </style>
@@ -32,15 +40,24 @@ canvas{max-width:100%;border-radius:10px}
 </section>
 
 <section id="speak" hidden>
-  <div><span data-t="from"></span> <select id="from"></select>
+  <div class="input-container">
+    <input type="text" id="input">
+    <span id="clear">×</span>
+    <span id="mic">🎤</span>
+  </div>
+  <br>
+  <label><span data-t="from"></span>:</label>
+  <select id="from"></select>
   <button id="swap">🔄</button>
-  <span data-t="to"></span> <select class="to"></select></div>
-  <textarea id="input" rows="3"></textarea>
-  <button id="mic">🎤</button><button id="go" data-t="translate"></button><button id="clear">✖</button>
-  <div class="status" id="st1"></div>
-  <div id="output" dir="auto"></div>
-  <button id="say">🔊</button><button id="slow">🐢</button>
-  <button id="copy" data-t="copy"></button><button id="save" data-t="save"></button>
+  <label><span data-t="to"></span>:</label>
+  <select class="to"></select>
+  <br>
+  <button id="go" data-t="translate"></button>
+  <button id="say" data-t="say"></button>
+  <button id="slow" data-t="slow"></button>
+  <p id="output" dir="auto"></p>
+  <button id="copy" data-t="copy"></button>
+  <button id="save" data-t="save"></button>
   <button id="showWords" data-t="words"></button>
   <div id="words" hidden></div>
 </section>
@@ -55,8 +72,8 @@ canvas{max-width:100%;border-radius:10px}
 </section>
 
 <section id="set" hidden>
-  <h3>Choose your language</h3>
-  <input id="search" type="search" placeholder="🔍 Search / ابحث">
+  <h3 data-t="choose"></h3>
+  <input id="search" type="search" >
   <div id="list"></div>
 </section>
 
@@ -65,14 +82,14 @@ canvas{max-width:100%;border-radius:10px}
 const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
 const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
-const AR = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",auto:"اكتشاف اللغة"};
-const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",auto:"Detect language"};
+const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",auto:"اكتشاف اللغة"};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",auto:"Detect language"};
 
 const $ = id => document.getElementById(id);
 const all = s => document.querySelectorAll(s);
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let ui = read("filoUI", "ar"), T = AR, detected = "en", job = 0;
+let ui = read("filoUI", "ar"), T = AR, detected = "en", job = 0, result = "";
 
 function langName(code, locale) {
   const c = {jw:"jv", tl:"fil"}[code] || code;
@@ -101,13 +118,13 @@ function fill() {
 }
 
 async function setUI(code) {
-  let next = code === "ar" ? AR : code === "en" ? EN : read("filoT_" + code, null);
+  let next = code === "ar" ? AR : code === "en" ? EN : read("filoT2_" + code, null);
   if (!next) {
     $("list").textContent = T.work;
     try {
       const entries = await Promise.all(Object.entries(EN).map(async ([k, v]) => [k, (await translate(v, "en", code)).text]));
       next = Object.fromEntries(entries);
-      write("filoT_" + code, next);
+      write("filoT2_" + code, next);
     } catch (e) { alert(T.error); showList(); return false; }
   }
   ui = code; T = next; write("filoUI", code);
@@ -115,7 +132,9 @@ async function setUI(code) {
   document.documentElement.dir = RTL.includes(code) ? "rtl" : "ltr";
   all("[data-t]").forEach(el => el.textContent = T[el.dataset.t]);
   $("input").placeholder = T.type;
+  $("search").placeholder = T.search;
   fill(); showList();
+  if (!result) show(T.wait);
   return true;
 }
 
@@ -145,20 +164,21 @@ all(".to").forEach(s => s.onchange = () => { all(".to").forEach(o => o.value = s
 $("from").onchange = reset;
 
 // الترجمة بالكتابة والكلام
-function reset() { job++; $("output").textContent = ""; $("st1").textContent = ""; }
+function show(message) { $("output").textContent = message; }
+function reset() { job++; result = ""; show(T.wait); }
 async function run() {
   const text = $("input").value.trim();
   if (!text) return;
   reset();
   const mine = job;
-  $("st1").textContent = T.work;
+  show(T.work);
   try {
     const r = await translate(text, $("from").value, all(".to")[0].value);
     if (mine !== job) return;
     detected = r.lang;
-    $("output").textContent = r.text;
-    $("st1").textContent = T.done;
-  } catch (e) { if (mine === job) $("st1").textContent = T.error; }
+    result = r.text;
+    show(result);
+  } catch (e) { if (mine === job) show(T.error); }
 }
 $("go").onclick = run;
 $("input").oninput = reset;
@@ -166,18 +186,17 @@ $("clear").onclick = () => { $("input").value = ""; reset(); };
 
 // العكس: اللغات والكلام مع بعض
 $("swap").onclick = () => {
-  const text = $("input").value, result = $("output").textContent;
+  const text = $("input").value, old = result;
   let from = $("from").value;
   if (from === "auto") from = CODES.includes(detected) ? detected : "en";
   $("from").value = all(".to")[0].value;
   all(".to").forEach(s => s.value = from);
   reset();
-  if (result) { $("input").value = result; $("output").textContent = text; }
-  else $("input").value = text;
+  if (old) { $("input").value = old; result = text; show(text); }
 };
 
 function speak(rate) {
-  const text = $("output").textContent;
+  const text = result;
   if (!text || !window.speechSynthesis) return;
   const m = new SpeechSynthesisUtterance(text);
   m.lang = all(".to")[0].value;
@@ -193,7 +212,7 @@ function flash(button, key) {
   setTimeout(() => button.textContent = T[button.dataset.t], 1500);
 }
 $("copy").onclick = async () => {
-  const text = $("output").textContent;
+  const text = result;
   if (!text) return alert(T.first);
   try { await navigator.clipboard.writeText(text); flash($("copy"), "copied"); }
   catch (e) { alert(T.error); }
@@ -212,7 +231,7 @@ function showWords() {
   if (!words.length) $("words").textContent = T.empty;
 }
 $("save").onclick = () => {
-  const w = $("input").value.trim(), m = $("output").textContent;
+  const w = $("input").value.trim(), m = result;
   if (!w || !m) return alert(T.first);
   if (!words.some(x => x[0] === w && x[1] === m)) words.unshift([w, m]);
   write("filoWords", words);
@@ -225,56 +244,104 @@ let rec = null;
 $("mic").onclick = () => {
   if (rec) return rec.stop();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return $("st1").textContent = T.micError;
+  if (!SR) return show(T.micError);
   const r = rec = new SR();
   if ($("from").value !== "auto") r.lang = $("from").value;
   let heard = false, failed = false;
   const timer = setTimeout(() => r.abort(), 15000);
   r.onresult = e => { heard = true; $("input").value = e.results[0][0].transcript; run(); };
-  r.onerror = e => { failed = true; $("st1").textContent = `${T.micError} (${e.error})`; };
+  r.onerror = e => { failed = true; show(`${T.micError} (${e.error})`); };
   r.onend = () => {
-    clearTimeout(timer); rec = null; $("mic").textContent = "🎤";
-    if (!heard && !failed) $("st1").textContent = T.micError;
+    clearTimeout(timer); rec = null; $("mic").style.color = "red";
+    if (!heard && !failed) show(T.micError);
   };
   reset();
-  $("st1").textContent = T.listen;
-  $("mic").textContent = "⏹️";
+  show(T.listen);
+  $("mic").style.color = "blue";
   try { r.start(); } catch (e) { r.onend(); }
 };
 
 // الترجمة بالكاميرا
 let busy = false;
+
+// الكلمات الواضحة بس، ومقسمة لأعمدة لو بينها مسافة كبيرة
+function pieces(lines) {
+  const found = [];
+  let total = 0, score = 0;
+  for (const line of lines) {
+    let part = null;
+    for (const word of line.words) {
+      total++;
+      const letters = (word.text.match(/\p{L}/gu) || []).length;
+      if (word.confidence < 65 || !letters) continue;
+      score += letters;
+      const b = word.bbox;
+      if (part && b.x0 - part.x1 < (b.y1 - b.y0) * 1.5) {
+        part.text += " " + word.text;
+        part.x1 = b.x1; part.y0 = Math.min(part.y0, b.y0); part.y1 = Math.max(part.y1, b.y1);
+      } else {
+        part = {text: word.text, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1};
+        found.push(part);
+      }
+    }
+  }
+  const good = found.filter(p => (p.text.match(/\p{L}/gu) || []).length > 1);
+  const words = good.reduce((n, p) => n + p.text.split(" ").length, 0);
+  return {good, score, clear: total ? words / total : 0};
+}
+
+function turn(img, degrees) {
+  const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+  const c = document.createElement("canvas");
+  c.width = degrees % 180 ? h : w;
+  c.height = degrees % 180 ? w : h;
+  const x = c.getContext("2d");
+  x.translate(c.width / 2, c.height / 2);
+  x.rotate(degrees * Math.PI / 180);
+  x.drawImage(img, -w / 2, -h / 2, w, h);
+  return c;
+}
+
 async function camera(file) {
   if (!file || busy) return;
   busy = true;
   const status = $("st2"), canvas = $("canvas"), ctx = canvas.getContext("2d", {willReadFrequently: true});
   const from = $("camFrom").value, to = all(".to")[0].value;
+  const paint = c => { canvas.width = c.width; canvas.height = c.height; ctx.drawImage(c, 0, 0); canvas.hidden = false; };
   let worker, timer, over = false;
   status.textContent = T.work;
-  canvas.hidden = true;
   try {
     const img = await createImageBitmap(file);
-    const scale = Math.min(1, 1800 / Math.max(img.width, img.height));
-    canvas.width = img.width * scale; canvas.height = img.height * scale;
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    canvas.hidden = false;
+    paint(turn(img, 0));
     const read = async () => {
       const w = await Tesseract.createWorker(OCR[from], 1, {logger: m => {
         if (!over && m.status === "recognizing text") status.textContent = `${T.work} ${Math.round(m.progress * 100)}%`;
       }});
       if (over) { w.terminate(); return; }
       worker = w;
-      return (await w.recognize(canvas)).data.lines;
+      // لو الكلام مش واضح نجرب الصورة وهي ملفوفة
+      let best;
+      for (const degrees of [0, 90, 270, 180]) {
+        const c = turn(img, degrees);
+        const found = pieces((await w.recognize(c)).data.lines);
+        if (!best || found.score > best.score) best = {...found, c};
+        if (found.clear > 0.6 && found.score > 10) break;
+      }
+      return best;
     };
-    const limit = new Promise((_, no) => timer = setTimeout(() => no(new Error("timeout")), 90000));
-    const lines = (await Promise.race([read(), limit])).filter(l => l.confidence > 45 && l.text.trim().length > 1);
-    if (!lines.length) { status.textContent = T.noText; return; }
+    const limit = new Promise((_, no) => timer = setTimeout(() => no(new Error("timeout")), 150000));
+    const best = await Promise.race([read(), limit]);
+    if (!best.good.length) { status.textContent = T.noText; return; }
     status.textContent = T.work;
     const done = [];
-    for (let i = 0; i < lines.length; i += 5) {
-      done.push(...await Promise.all(lines.slice(i, i + 5).map(l => translate(l.text.trim(), from, to))));
+    for (let i = 0; i < best.good.length; i += 5) {
+      done.push(...await Promise.all(best.good.slice(i, i + 5).map(p => translate(p.text, from, to))));
     }
-    lines.forEach((l, i) => draw(ctx, l.bbox, done[i].text, to));
+    paint(best.c);
+    const colors = best.good.map(p => ctx.getImageData(Math.max(0, p.x0 - 3), Math.max(0, p.y0 - 3), 1, 1).data);
+    best.good.forEach((p, i) => cover(ctx, p, colors[i]));
+    best.good.forEach((p, i) => draw(ctx, p, done[i].text, to, colors[i]));
     status.textContent = T.done;
   } catch (e) {
     status.textContent = T.error;
@@ -284,14 +351,16 @@ async function camera(file) {
   }
 }
 
-// يغطي السطر الأصلي ويكتب الترجمة مكانه
-function draw(ctx, b, text, to) {
-  const w = b.x1 - b.x0, h = b.y1 - b.y0;
-  const [r, g, bl] = ctx.getImageData(Math.max(0, b.x0 - 3), Math.max(0, b.y0 - 3), 1, 1).data;
+// يغطي الكلام الأصلي ويكتب الترجمة مكانه
+function cover(ctx, b, [r, g, bl]) {
   ctx.fillStyle = `rgb(${r},${g},${bl})`;
-  ctx.fillRect(b.x0 - 2, b.y0 - 2, w + 4, h + 4);
-  ctx.fillStyle = r * 0.3 + g * 0.6 + bl * 0.1 > 140 ? "#000" : "#fff";
-  let size = h * 0.85;
+  ctx.fillRect(b.x0 - 2, b.y0 - 2, b.x1 - b.x0 + 4, b.y1 - b.y0 + 4);
+}
+
+function draw(ctx, b, text, to, [r, g, bl]) {
+  const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  ctx.fillStyle = r * 0.3 + g * 0.6 + bl * 0.1 > 110 ? "#000" : "#fff";
+  const size = h * 0.85;
   ctx.font = `${size}px Arial`;
   const wide = ctx.measureText(text).width;
   if (wide > w) ctx.font = `${size * w / wide}px Arial`;

@@ -227,6 +227,8 @@ function langName(code, locale) {
 }
 
 async function translate(text, from, to) {
+  const key = "filoMem:" + from + ":" + to + ":" + text;
+  const saved = read(key, null);
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 12000);
   let sl = from, q = text;
@@ -239,10 +241,18 @@ async function translate(text, from, to) {
     q = egyFix(text);
   }
   try {
+    if (!navigator.onLine) throw new Error("offline");
     const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${to}&dt=t&q=${encodeURIComponent(q)}`, {signal: stop.signal});
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    return {text: data[0].map(p => p[0]).join(""), lang: sl === "ar" ? "ar" : data[2]};
+    const out = data[0].map(p => p[0]).join("");
+    const lang = sl === "ar" ? "ar" : data[2];
+    if (out) write(key, {t: out, l: lang});
+    return {text: out, lang: lang};
+  } catch (e) {
+    // لو النت قطع، بنرجّع آخر ترجمة محفوظة لنفس الكلام
+    if (saved && saved.t) return {text: saved.t, lang: saved.l || (sl === "ar" ? "ar" : "auto")};
+    throw e;
   } finally { clearTimeout(timer); }
 }
 
@@ -303,9 +313,7 @@ all(".to").forEach(s => s.onchange = () => { all(".to").forEach(o => o.value = s
 $("from").onchange = reset;
 
 // الترجمة بالكتابة والكلام
-function show(message) {
-  $("output").textContent = message;
-}
+function show(message) { $("output").textContent = message; }
 function reset() { job++; result = ""; show(T.wait); }
 async function run() {
   const text = $("input").value.trim();
@@ -550,5 +558,11 @@ $("mic").onclick = () => {
   try { r.start(); } catch (e) { r.onend(); }
 };
   </script>
+<script>
+// عشان الترجمة اللي اتخزنت تفتح من غير نت
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
 </body>
-</html>
+  </html>

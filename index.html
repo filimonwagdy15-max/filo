@@ -85,6 +85,129 @@ const RTL = ["ar","fa","he","ur","sd","ug","yi"];
 const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",auto:"اكتشاف اللغة"};
 const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",auto:"Detect language"};
 
+
+// أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
+const NAMES = {
+"ar":["العربية","Arabic"],
+"en":["الإنجليزية","English"],
+"fr":["الفرنسية","French"],
+"es":["الإسبانية","Spanish"],
+"de":["الألمانية","German"],
+"zh-CN":["الصينية (الصين)","Chinese (China)"],
+"ru":["الروسية","Russian"],
+"ja":["اليابانية","Japanese"],
+"ko":["الكورية","Korean"],
+"pt":["البرتغالية","Portuguese"],
+"it":["الإيطالية","Italian"],
+"tr":["التركية","Turkish"],
+"hi":["الهندية","Hindi"],
+"sv":["السويدية","Swedish"],
+"nl":["الهولندية","Dutch"],
+"pl":["البولندية","Polish"],
+"el":["اليونانية","Greek"],
+"th":["التايلاندية","Thai"],
+"vi":["الفيتنامية","Vietnamese"],
+"id":["الإندونيسية","Indonesian"],
+"uk":["الأوكرانية","Ukrainian"],
+"ro":["الرومانية","Romanian"],
+"hu":["الهنغارية","Hungarian"],
+"cs":["التشيكية","Czech"],
+"da":["الدانمركية","Danish"],
+"fi":["الفنلندية","Finnish"],
+"no":["النرويجية","Norwegian"],
+"he":["العبرية","Hebrew"],
+"fa":["الفارسية","Persian"],
+"ms":["الماليزية","Malay"],
+"tl":["الفلبينية","Filipino"],
+"fil":["الفلبينية","Filipino"],
+"ur":["الأوردية","Urdu"],
+"bn":["البنغالية","Bangla"],
+"ta":["التاميلية","Tamil"],
+"te":["التيلوغوية","Telugu"],
+"mr":["الماراثية","Marathi"],
+"gu":["الغوجاراتية","Gujarati"],
+"pa":["البنجابية","Punjabi"],
+"kn":["الكانادا","Kannada"],
+"ml":["المالايالامية","Malayalam"],
+"ne":["النيبالية","Nepali"],
+"si":["السنهالية","Sinhala"],
+"ka":["الجورجية","Georgian"],
+"am":["الأمهرية","Amharic"],
+"xh":["الخوسا","Xhosa"],
+"zu":["الزولو","Zulu"],
+"af":["الأفريقانية","Afrikaans"],
+"sq":["الألبانية","Albanian"],
+"hy":["الأرمنية","Armenian"],
+"az":["الأذربيجانية","Azerbaijani"],
+"eu":["الباسكية","Basque"],
+"be":["البيلاروسية","Belarusian"],
+"bs":["البوسنية","Bosnian"],
+"bg":["البلغارية","Bulgarian"],
+"ca":["الكتالانية","Catalan"],
+"hr":["الكرواتية","Croatian"],
+"et":["الإستونية","Estonian"],
+"gl":["الجاليكية","Galician"],
+"ha":["الهوسا","Hausa"],
+"is":["الأيسلندية","Icelandic"],
+"ig":["الإيجبو","Igbo"],
+"ga":["الأيرلندية","Irish"],
+"jw":["الجاوية","Javanese"],
+"jv":["الجاوية","Javanese"],
+"kk":["الكازاخستانية","Kazakh"],
+"km":["الخميرية","Khmer"],
+"lo":["اللاوية","Lao"],
+"la":["اللاتينية","Latin"],
+"lv":["اللاتفية","Latvian"],
+"lt":["الليتوانية","Lithuanian"],
+"mk":["المقدونية","Macedonian"],
+"mg":["الملغاشي","Malagasy"],
+"mn":["المنغولية","Mongolian"],
+"my":["البورمية","Burmese"],
+"sd":["السندية","Sindhi"],
+"sr":["الصربية","Serbian"],
+"st":["السوتو الجنوبية","Southern Sotho"],
+"sw":["السواحلية","Swahili"],
+"tg":["الطاجيكية","Tajik"],
+"tt":["التترية","Tatar"],
+"ug":["الأويغورية","Uyghur"],
+"uz":["الأوزبكية","Uzbek"],
+"cy":["الويلزية","Welsh"],
+"yo":["اليوروبا","Yoruba"],
+"sk":["السلوفاكية","Slovak"],
+"sl":["السلوفانية","Slovenian"],
+"so":["الصومالية","Somali"],
+"su":["السوندانية","Sundanese"],
+"yi":["اليديشية","Yiddish"],
+"haw":["لغة هاواي","Hawaiian"],
+"ht":["الكريولية الهايتية","Haitian Creole"],
+"hmn":["الهمونجية","Hmong"],
+"ku":["الكردية","Kurdish"],
+};
+// Egyptian colloquial: phrases and words Google reads literally
+const EGY_PHRASES = [
+  [/عامل\s+[اإ]يه/g, "كيف حالك"],
+  [/عاملة\s+[اإ]يه/g, "كيف حالك"],
+  [/(اخبارك|أخبارك)\s+[اإ]يه/g, "كيف حالك"],
+  [/[اإ]يه\s+الاخبار/g, "كيف حالك"],
+  [/[اإ]زيك/g, "كيف حالك"],
+  [/ولا\s+يهمك/g, "لا تقلق"],
+  [/كان\s+نفسي/g, "كنت أريد"],
+  [/(الدنيا|الجو)\s+حر(?![\u0621-\u0652])/g, "الجو حار"],
+  [/حر\s+(النهاردة|اليوم)/g, "حار اليوم"],
+  [/الدنيا\s+زحمة/g, "المكان مزدحم"],
+  [/خدت\s+العربية/g, "أخذت السيارة"],
+  [/ركبت\s+العربية/g, "ركبت السيارة"],
+];
+const EGY_WORDS = {
+  "عايز":"أريد","عاوز":"أريد","عايزة":"أريد","عاوزة":"أريد","دلوقتي":"الآن","دلوقت":"الآن",
+  "خالص":"تماماً","فين":"أين","ليه":"لماذا","امتى":"متى","إمتى":"متى",
+  "ازاي":"كيف","إزاي":"كيف","عشان":"لأجل","علشان":"لأجل","مفيش":"لا يوجد","كويس":"جيد",
+  "حاجة":"شيء","باظ":"تعطل","باظت":"تعطلت","النهاردة":"اليوم","امبارح":"أمس","بكرة":"غداً"
+};
+const EGY_RE = /(ازيك|إزيك|عايز|عاوز|عايزة|عاوزة|أوي|اوي|خالص|كده|كدا|دلوقتي|دلوقت|فين|ليه|امتى|إمتى|ازاي|إزاي|عشان|علشان|بتاع|بتاعت|باظ|باظت|النهاردة|امبارح|يلا|معلش|لسه|برضو|شوية|استنى|مفيش|بجد|طيب|ولا يهمك|كان نفسي|وحشتني)/;
+function egyFix(text){ let s = text; for (const [re, to] of EGY_PHRASES) s = s.replace(re, to); return s.replace(/[\u0621-\u0652]+/g, w => EGY_WORDS[w] || w); }
+
+
 const $ = id => document.getElementById(id);
 const all = s => document.querySelectorAll(s);
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -93,17 +216,33 @@ let ui = read("filoUI", "ar"), T = AR, detected = "en", job = 0, result = "";
 
 function langName(code, locale) {
   const c = {jw:"jv", tl:"fil"}[code] || code;
-  try { return new Intl.DisplayNames([locale], {type:"language"}).of(c); } catch (e) { return code; }
+  const n = NAMES[c] || NAMES[code];
+  const ar = String(locale).toLowerCase().startsWith("ar");
+  if (n && ar) return n[0];
+  try {
+    const s = new Intl.DisplayNames([locale], {type:"language"}).of(c);
+    if (s && s !== c && s !== code) return s;
+  } catch (e) {}
+  return n ? n[1] : code;
 }
 
 async function translate(text, from, to) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 12000);
+  let sl = from, q = text;
+  if (from === "auto") {
+    if (/[ء-ْ]/.test(text)) {
+      const fixed = egyFix(text);
+      if (fixed !== text) { sl = "ar"; q = fixed; }
+    }
+  } else if (from === "ar") {
+    q = egyFix(text);
+  }
   try {
-    const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`, {signal: stop.signal});
+    const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${to}&dt=t&q=${encodeURIComponent(q)}`, {signal: stop.signal});
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    return {text: data[0].map(p => p[0]).join(""), lang: data[2]};
+    return {text: data[0].map(p => p[0]).join(""), lang: sl === "ar" ? "ar" : data[2]};
   } finally { clearTimeout(timer); }
 }
 
@@ -164,7 +303,9 @@ all(".to").forEach(s => s.onchange = () => { all(".to").forEach(o => o.value = s
 $("from").onchange = reset;
 
 // الترجمة بالكتابة والكلام
-function show(message) { $("output").textContent = message; }
+function show(message) {
+  $("output").textContent = message;
+}
 function reset() { job++; result = ""; show(T.wait); }
 async function run() {
   const text = $("input").value.trim();

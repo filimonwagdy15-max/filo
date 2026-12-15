@@ -28,6 +28,9 @@ details{background:#17142e;border:1px solid #5a45b8;border-radius:8px;padding:10
 #camera select{width:38%}
 canvas{max-width:100%;border-radius:10px}
 .status{min-height:22px;margin:8px}
+#help p,#help li{margin:8px auto;max-width:80%;line-height:1.5}
+#help ul{list-style:none;padding:0;margin:0 auto}
+#help li::before{content:"• "}
 </style>
 </head>
 <body>
@@ -72,9 +75,26 @@ canvas{max-width:100%;border-radius:10px}
 </section>
 
 <section id="set" hidden>
+  <button id="helpBtn" data-t="help"></button>
   <h3 data-t="choose"></h3>
   <input id="search" type="search" >
   <div id="list"></div>
+</section>
+
+<section id="help" hidden>
+  <h3 data-t="helpTitle"></h3>
+  <p data-t="helpType"></p>
+  <p data-t="helpSpeak"></p>
+  <ul>
+    <li data-t="helpLangs"></li>
+    <li data-t="helpEgy"></li>
+    <li data-t="helpVoice"></li>
+    <li data-t="helpCopy"></li>
+    <li data-t="helpWords"></li>
+    <li data-t="helpOffline"></li>
+  </ul>
+  <p data-t="helpSave"></p>
+  <p data-t="helpRefresh"></p>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -82,8 +102,8 @@ canvas{max-width:100%;border-radius:10px}
 const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
 const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
-const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",auto:"اكتشاف اللغة"};
-const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",auto:"Detect language"};
+const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها."};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it."};
 
 
 // أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
@@ -212,7 +232,7 @@ const $ = id => document.getElementById(id);
 const all = s => document.querySelectorAll(s);
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let ui = read("filoUI", "ar"), T = AR, detected = "en", job = 0, result = "";
+let ui = read("filoUI", "ar"), T = AR, job = 0, result = "";
 
 function langName(code, locale) {
   const c = {jw:"jv", tl:"fil"}[code] || code;
@@ -231,27 +251,18 @@ async function translate(text, from, to) {
   const saved = read(key, null);
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 12000);
-  let sl = from, q = text;
-  if (from === "auto") {
-    if (/[ء-ْ]/.test(text)) {
-      const fixed = egyFix(text);
-      if (fixed !== text) { sl = "ar"; q = fixed; }
-    }
-  } else if (from === "ar") {
-    q = egyFix(text);
-  }
+  const q = from === "ar" ? egyFix(text) : text;
   try {
     if (!navigator.onLine) throw new Error("offline");
-    const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${to}&dt=t&q=${encodeURIComponent(q)}`, {signal: stop.signal});
+    const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(q)}`, {signal: stop.signal});
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
     const out = data[0].map(p => p[0]).join("");
-    const lang = sl === "ar" ? "ar" : data[2];
-    if (out) write(key, {t: out, l: lang});
-    return {text: out, lang: lang};
+    if (out) write(key, {t: out});
+    return {text: out};
   } catch (e) {
     // لو النت قطع، بنرجّع آخر ترجمة محفوظة لنفس الكلام
-    if (saved && saved.t) return {text: saved.t, lang: saved.l || (sl === "ar" ? "ar" : "auto")};
+    if (saved && saved.t) return {text: saved.t};
     throw e;
   } finally { clearTimeout(timer); }
 }
@@ -259,15 +270,16 @@ async function translate(text, from, to) {
 function fill() {
   const values = {from: $("from").value || "en", camFrom: $("camFrom").value || "en", to: all(".to")[0].value || "ar"};
   const make = c => new Option(langName(c, ui), c);
-  $("from").replaceChildren(new Option(T.auto, "auto"), ...CODES.map(make));
+  $("from").replaceChildren(...CODES.map(make));
   $("camFrom").replaceChildren(...CODES.filter(c => OCR[c]).map(make));
   all(".to").forEach(s => { s.replaceChildren(...CODES.map(make)); s.value = values.to; });
-  $("from").value = values.from;
+  $("from").value = CODES.includes(values.from) ? values.from : "en";
   $("camFrom").value = values.camFrom;
 }
 
 async function setUI(code) {
   let next = code === "ar" ? AR : code === "en" ? EN : read("filoT2_" + code, null);
+  if (next) next = {...EN, ...next};
   if (!next) {
     $("list").textContent = T.work;
     try {
@@ -308,7 +320,8 @@ function route() {
 addEventListener("hashchange", route);
 all("[data-go]").forEach(b => b.onclick = () => location.hash = b.dataset.go);
 $("gear").onclick = () => location.hash = "set";
-$("back").onclick = () => location.hash = "";
+$("helpBtn").onclick = () => location.hash = "help";
+$("back").onclick = () => location.hash = location.hash === "#help" ? "set" : "";
 all(".to").forEach(s => s.onchange = () => { all(".to").forEach(o => o.value = s.value); reset(); });
 $("from").onchange = reset;
 
@@ -324,7 +337,6 @@ async function run() {
   try {
     const r = await translate(text, $("from").value, all(".to")[0].value);
     if (mine !== job) return;
-    detected = r.lang;
     result = r.text;
     show(result);
   } catch (e) { if (mine === job) show(T.error); }
@@ -336,8 +348,7 @@ $("clear").onclick = () => { $("input").value = ""; reset(); };
 // العكس: اللغات والكلام مع بعض
 $("swap").onclick = () => {
   const text = $("input").value, old = result;
-  let from = $("from").value;
-  if (from === "auto") from = CODES.includes(detected) ? detected : "en";
+  const from = $("from").value;
   $("from").value = all(".to")[0].value;
   all(".to").forEach(s => s.value = from);
   reset();
@@ -395,7 +406,7 @@ $("mic").onclick = () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return show(T.micError);
   const r = rec = new SR();
-  if ($("from").value !== "auto") r.lang = $("from").value;
+  r.lang = $("from").value;
   let heard = false, failed = false;
   const timer = setTimeout(() => r.abort(), 15000);
   r.onresult = e => { heard = true; $("input").value = e.results[0][0].transcript; run(); };
@@ -534,7 +545,7 @@ $("mic").onclick = () => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return show(T.micError);
   if (window.speechSynthesis) speechSynthesis.cancel();
-  const from = $("from").value === "auto" ? "ar" : $("from").value;
+  const from = $("from").value;
   const r = listener = new SR();
   r.lang = {ar:"ar-EG", en:"en-US", fr:"fr-FR", es:"es-ES", de:"de-DE"}[from] || from;
   r.interimResults = true;

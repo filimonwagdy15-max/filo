@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<!-- ============================================================
+     إعدادات فايربيز — مشروع filo-translate-2edd1
+     (نفس القيم اللي في index.html. مفيش Analytics في الملفات دي)
+     ============================================================ -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDx4L9Nmqzcpu3ERG5a5ajbt61ae4CkvhA",
+  authDomain: "filo-translate-2edd1.firebaseapp.com",
+  projectId: "filo-translate-2edd1",
+  storageBucket: "filo-translate-2edd1.firebasestorage.app",
+  messagingSenderId: "1021046498721",
+  appId: "1:1021046498721:web:01ebb3b7ee6e4f5d1e57e0"
+};
+// ====== كلمة سر لوحة الإدارة — غيّرها لأي حاجة تحبها ======
+window.ADMIN_PASSWORD = "filo2026";
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filo Translate — لوحة الإدارة</title>
+<style>
+html{min-height:100%;background:radial-gradient(circle at top left,#25185c,transparent 55%),radial-gradient(circle at bottom right,#063247,transparent 55%),#07061a fixed}
+body{font-family:Arial;text-align:center;margin:0;padding:26px 12px 60px;color:#f1efff}
+[hidden]{display:none!important}
+h2{font-size:30px;margin:0 0 14px;background:linear-gradient(90deg,#ff2db5,#8b2cff,#16b8f3);-webkit-background-clip:text;background-clip:text;color:transparent}
+h3{font-size:20px;margin:26px 0 10px;opacity:.9}
+input,button{padding:12px;font-size:17px;border-radius:8px;border:1px solid #5a45b8;background:#17142e;color:#fff;font-family:Arial;box-sizing:border-box}
+button{background:linear-gradient(90deg,#16b8f3,#8b2cff,#e52bc0);border:none;font-size:18px;padding:13px 16px}
+button:disabled{opacity:.55}
+.screen{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at top left,#25185c,transparent 55%),radial-gradient(circle at bottom right,#063247,transparent 55%),#07061a;padding:60px 12px;text-align:center}
+.screen input{display:block;width:82%;max-width:320px;margin:14px auto}
+.screen button{display:block;width:82%;max-width:320px;margin:18px auto}
+.hint{font-size:15px;opacity:.8;line-height:1.6;margin:8px auto 6px;max-width:330px}
+.err{min-height:24px;color:#ff8fb0;font-size:15px;margin:6px auto;max-width:330px}
+.wrap{max-width:520px;margin:0 auto}
+#genBtn{display:block;width:100%;max-width:420px;margin:0 auto;font-size:20px;padding:18px}
+#genOut{font-size:34px;letter-spacing:8px;font-weight:bold;color:#16b8f3;min-height:44px;margin:14px 0 0;direction:ltr;font-family:monospace;cursor:pointer}
+.card{background:#17142e;border:1px solid #5a45b8;border-radius:10px;padding:12px;margin:10px auto;text-align:right}
+.card .nm{font-size:18px;font-weight:bold;margin-bottom:6px}
+.card .row{font-size:14px;opacity:.85;margin:4px 0;direction:ltr;text-align:right;word-break:break-all}
+.card button{width:100%;margin-top:10px;font-size:16px;padding:10px}
+.card.off{border-color:#ff2db5;box-shadow:0 0 0 1px #ff2db5 inset}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin-right:6px}
+.badge.no{background:#3a1030;color:#ff8fb0;border:1px solid #ff2db5}
+.badge.ok{background:#0d2b33;color:#6fe3c7;border:1px solid #16b8f3}
+.coderow{display:flex;align-items:center;gap:8px;background:#17142e;border:1px solid #5a45b8;border-radius:10px;padding:10px;margin:8px auto}
+.coderow .c{font-family:monospace;font-size:20px;letter-spacing:4px;direction:ltr;flex:1;text-align:left}
+.coderow button{font-size:13px;padding:8px 12px}
+.status{min-height:22px;font-size:14px;opacity:.85;margin:12px auto}
+#refresh{width:100%;max-width:420px;background:#17142e;border:1px solid #5a45b8;margin-top:22px}
+footer{font-size:12px;opacity:.55;margin:30px auto 10px}
+</style>
+</head>
+<body>
+
+<div class="screen" id="login">
+  <h2>لوحة الإدارة</h2>
+  <p class="hint">اكتب كلمة السر عشان تدخل.</p>
+  <input id="pw" type="password" placeholder="كلمة السر" dir="ltr" autocomplete="current-password">
+  <p class="err" id="pwErr"></p>
+  <button id="loginBtn">دخول</button>
+</div>
+
+<div id="panel" class="wrap" hidden>
+  <h2>لوحة الإدارة</h2>
+  <button id="genBtn">إنتاج كود جديد</button>
+  <p id="genOut"></p>
+  <p class="status" id="msg"></p>
+
+  <h3>الأكواد</h3>
+  <div id="codes"></div>
+
+  <h3>المستخدمين</h3>
+  <div id="users"></div>
+
+  <button id="refresh">تحديث</button>
+</div>
+
+<footer>© 2026 Filo · كل الحقوق محفوظة</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ======================= لوحة إدارة Filo Translate ======================= */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var users = [], codes = [], db = null;
+
+  function msg(m) { $("msg").textContent = m || ""; }
+
+  function configMissing() {
+    var c = window.FIREBASE_CONFIG || {};
+    return !c.apiKey || !c.projectId || /PASTE_|PUT_|YOUR_/i.test(String(c.apiKey) + String(c.projectId));
+  }
+
+  function withTimeout(p, ms) {
+    return Promise.race([p, new Promise(function (_, no) {
+      setTimeout(function () { no(new Error("timeout")); }, ms);
+    })]);
+  }
+
+  function ready() {
+    if (db) return db;
+    if (!window.firebase || typeof window.firebase.initializeApp !== "function" || !window.firebase.firestore) throw new Error("sdk");
+    if (!window.firebase.apps.length) window.firebase.initializeApp(window.FIREBASE_CONFIG);
+    db = window.firebase.firestore();
+    return db;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function when(v) {
+    try {
+      var d = v && v.toDate ? v.toDate() : (v ? new Date(v) : null);
+      if (!d || isNaN(d.getTime())) return "";
+      return d.toLocaleDateString("ar-EG", { day: "2-digit", month: "2-digit", year: "numeric" });
+    } catch (e) { return ""; }
+  }
+
+  // ===== الأكواد =====
+  var AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // من غير I و O و 0 و 1 عشان مش بتتلخبط
+  function newCode() {
+    var a = new Uint8Array(6), out = "";
+    crypto.getRandomValues(a);
+    for (var i = 0; i < 6; i++) out += AB[a[i] % AB.length];
+    return out;
+  }
+
+  async function generate() {
+    if (configMissing()) return msg("⚠️ إعدادات فايربيز لسه مش متظبطة");
+    $("genBtn").disabled = true;
+    msg("⏳ بنعمل كود جديد...");
+    try {
+      var d = ready();
+      for (var tries = 0; tries < 6; tries++) {
+        var c = newCode();
+        var ref = d.collection("codes").doc(c);
+        var snap = await withTimeout(ref.get(), 12000);
+        if (snap.exists) continue;
+        await withTimeout(ref.set({ used: false, createdAt: window.firebase.firestore.FieldValue.serverTimestamp() }), 15000);
+        $("genOut").textContent = c;
+        await load(true);
+        msg("✅ الكود الجديد جاهز — دوس على الكود الكبير عشان تنسخه");
+        return;
+      }
+      msg("❌ مش عارف يطلع كود جديد، جرب تاني");
+    } catch (e) {
+      msg(e && e.message === "sdk" ? "❌ محتاج نت عشان يشتغل" : e && e.message === "timeout" ? "❌ السيرفر مش بيرد، جرب تاني" : "❌ حصلت مشكلة في إنتاج الكود، اتأكد من النت");
+    } finally {
+      $("genBtn").disabled = false;
+    }
+  }
+
+  // ===== المستخدمين =====
+  async function toggle(u) {
+    try {
+      var d = ready();
+      await withTimeout(d.collection("users").doc(u.id).update({ blocked: !u.blocked }), 15000);
+      u.blocked = !u.blocked;
+      renderUsers();
+      msg(u.blocked ? "🚫 اتوقف: " + u.name : "✅ اتفتح: " + u.name);
+    } catch (e) {
+      msg("❌ مش عارف يعدّل الحساب، جرب تاني");
+    }
+  }
+
+  function renderUsers() {
+    var box = $("users");
+    box.replaceChildren();
+    if (!users.length) { box.append(el("p", "hint", "لسه مفيش حد سجل.")); return; }
+    users.slice().sort(function (a, b) {
+      var x = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+      var y = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+      return y - x;
+    }).forEach(function (u) {
+      var card = el("div", "card" + (u.blocked ? " off" : ""));
+      var nm = el("div", "nm", u.name || "(من غير اسم)");
+      nm.append(el("span", "badge " + (u.blocked ? "no" : "ok"), u.blocked ? "موقوف" : "شغال"));
+      card.append(nm);
+      card.append(el("div", "row", "📧 " + (u.email || "")));
+      card.append(el("div", "row", "🔑 " + (u.code || "") + (when(u.createdAt) ? "  ·  📅 " + when(u.createdAt) : "")));
+      var b = el("button", "", u.blocked ? "✅ فك الحجب" : "🚫 احجب الحساب");
+      b.onclick = function () { toggle(u); };
+      card.append(b);
+      box.append(card);
+    });
+  }
+
+  function renderCodes() {
+    var box = $("codes");
+    box.replaceChildren();
+    if (!codes.length) { box.append(el("p", "hint", "لسه مفيش أكواد. دوس «إنتاج كود جديد».")); return; }
+    codes.slice().sort(function (a, b) {
+      var x = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+      var y = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+      return y - x;
+    }).slice(0, 30).forEach(function (c) {
+      var row = el("div", "coderow");
+      row.append(el("span", "c", c.id));
+      row.append(el("span", "badge " + (c.used ? "no" : "ok"), c.used ? "اتستخدم" : "متاح"));
+      if (!c.used) {
+        var cp = el("button", "", "نسخ");
+        cp.onclick = function () {
+          navigator.clipboard.writeText(c.id).then(function () {
+            cp.textContent = "✅ اتنسخ";
+            setTimeout(function () { cp.textContent = "نسخ"; }, 1500);
+          }).catch(function () { msg("مش عارف ينسخ، اكتبه بإيدك"); });
+        };
+        row.append(cp);
+      }
+      box.append(row);
+    });
+  }
+
+  async function load(quiet) {
+    if (configMissing()) return msg("⚠️ إعدادات فايربيز لسه مش متظبطة (شوف أول الملف)");
+    if (!quiet) msg("⏳ بنجيب البيانات...");
+    try {
+      var d = ready();
+      var res = await withTimeout(Promise.all([
+        d.collection("users").get(),
+        d.collection("codes").get()
+      ]), 20000);
+      users = res[0].docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data()); });
+      codes = res[1].docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data()); });
+      renderUsers();
+      renderCodes();
+      if (!quiet) msg(users.length + " مستخدم · " + codes.filter(function (c) { return !c.used; }).length + " كود متاح");
+    } catch (e) {
+      msg(e && e.message === "sdk" ? "❌ محتاج نت عشان يشتغل" : e && e.message === "timeout" ? "❌ السيرفر مش بيرد. اتأكد إن قاعدة البيانات (Firestore) متعملة، والنت شغال." : "❌ مش عارف يجيب البيانات. اتأكد من إعدادات فايربيز والنت.");
+    }
+  }
+
+  // ===== كلمة السر =====
+  function open() {
+    $("login").hidden = true;
+    $("panel").hidden = false;
+    sessionStorage.setItem("filoAdmin", "1");
+    load();
+  }
+  $("loginBtn").onclick = function () {
+    if ($("pw").value === window.ADMIN_PASSWORD) { $("pwErr").textContent = ""; open(); }
+    else $("pwErr").textContent = "❌ كلمة السر غلط";
+  };
+  $("pw").addEventListener("keydown", function (e) { if (e.key === "Enter") $("loginBtn").click(); });
+
+  $("genBtn").onclick = generate;
+  $("refresh").onclick = function () { load(); };
+  $("genOut").onclick = function () {
+    var c = this.textContent.trim();
+    if (!c) return;
+    navigator.clipboard.writeText(c).then(function () { msg("✅ اتنسخ: " + c); }).catch(function () {});
+  };
+
+  if (sessionStorage.getItem("filoAdmin") === "1") open();
+})();
+</script>
+</body>
+</html>

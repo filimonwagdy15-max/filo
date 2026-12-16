@@ -2,6 +2,22 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<!-- ============================================================
+     إعدادات فايربيز — مشروع filo-translate-2edd1
+     (لو عملت مشروع جديد: Firebase Console → Project settings → Your apps → Web app،
+      وبدّل القيم اللي تحت. مفيش Analytics في الملفات دي)
+     ============================================================ -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDx4L9Nmqzcpu3ERG5a5ajbt61ae4CkvhA",
+  authDomain: "filo-translate-2edd1.firebaseapp.com",
+  projectId: "filo-translate-2edd1",
+  storageBucket: "filo-translate-2edd1.firebasestorage.app",
+  messagingSenderId: "1021046498721",
+  appId: "1:1021046498721:web:01ebb3b7ee6e4f5d1e57e0"
+};
+</script>
+
 <title>Filo Translate</title>
 <link rel="manifest" href="manifest.json">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,9 +48,53 @@ footer{font-size:12px;opacity:.55;margin:26px auto 18px;text-align:center}
 #help p,#help li{margin:8px auto;max-width:80%;line-height:1.5}
 #help ul{list-style:none;padding:0;margin:0 auto}
 #help li::before{content:"• "}
+
+/* ===== شاشات البوابة (تسجيل / الحساب الموقوف) ===== */
+.screen{position:fixed;inset:0;z-index:99999;overflow-y:auto;background:radial-gradient(circle at top left,#25185c,transparent 55%),radial-gradient(circle at bottom right,#063247,transparent 55%),#07061a;color:#f1efff;text-align:center;padding:34px 12px 40px;font-family:Arial}
+.screen h2{margin:0 0 6px}
+.screen .hint{font-size:15px;opacity:.8;line-height:1.6;margin:8px auto 16px;max-width:330px}
+.screen input{display:block;width:82%;max-width:330px;margin:12px auto;box-sizing:border-box;text-align:right}
+.screen button{display:block;width:82%;max-width:330px;margin:18px auto;font-size:20px;padding:14px}
+.screen .err{min-height:24px;font-size:15px;color:#ff8fb0;margin:6px auto;max-width:330px;line-height:1.5}
+.screen .who{font-size:14px;opacity:.7;margin-top:6px}
+body.locked{overflow:hidden}
+body.locked>*:not(.screen){display:none!important}
 </style>
 </head>
 <body>
+<div id="gate" class="screen" hidden>
+  <h2>Filo Translate</h2>
+  <p class="hint">سجّل مرة واحدة بس، وبعد كده التطبيق هيفضل فاكرك ويدخلك على طول.</p>
+  <input id="gName" type="text" placeholder="الاسم بالكامل (تلات أسماء)" autocomplete="name">
+  <input id="gMail" type="email" placeholder="الإيميل" autocomplete="email" dir="ltr">
+  <input id="gCode" type="text" placeholder="كود الدخول (٦ حروف أو أرقام)" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" dir="ltr">
+  <p class="err" id="gateErr"></p>
+  <button id="gGo">تأكيد التسجيل</button>
+</div>
+
+<div id="stop" class="screen" hidden>
+  <h2>الحساب موقوف</h2>
+  <p class="hint">حسابك متوقف دلوقتي، والترجمة مقفولة خالص. كلّم الإدارة عشان يفتحوه تاني.</p>
+  <p class="who" id="stopWho"></p>
+</div>
+
+<script>
+/* الحالة بتتقرأ من الجهاز نفسه، عشان الحساب الموقوف يفضل موقوف حتى من غير نت */
+(function () {
+  var u = null, b = false;
+  try { u = JSON.parse(localStorage.getItem("filoUser") || "null"); } catch (e) {}
+  try { b = localStorage.getItem("filoBlocked") === "1"; } catch (e) {}
+  if (!u) {
+    document.getElementById("gate").hidden = false;
+    document.body.classList.add("locked");
+  } else if (b) {
+    document.getElementById("stop").hidden = false;
+    document.getElementById("stopWho").textContent = (u.name || "") + " · " + (u.email || "");
+    document.body.classList.add("locked");
+  }
+})();
+</script>
+
 <header><button id="back">⬅</button><button id="gear">⚙️</button></header>
 <h2>Filo Translate</h2>
 
@@ -105,7 +165,6 @@ const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
 const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها."};
 const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it."};
-
 
 // أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
 const NAMES = {
@@ -227,7 +286,6 @@ const EGY_WORDS = {
 };
 const EGY_RE = /(ازيك|إزيك|عايز|عاوز|عايزة|عاوزة|أوي|اوي|خالص|كده|كدا|دلوقتي|دلوقت|فين|ليه|امتى|إمتى|ازاي|إزاي|عشان|علشان|بتاع|بتاعت|باظ|باظت|النهاردة|امبارح|يلا|معلش|لسه|برضو|شوية|استنى|مفيش|بجد|طيب|ولا يهمك|كان نفسي|وحشتني)/;
 function egyFix(text){ let s = text; for (const [re, to] of EGY_PHRASES) s = s.replace(re, to); return s.replace(/[\u0621-\u0652]+/g, w => EGY_WORDS[w] || w); }
-
 
 const $ = id => document.getElementById(id);
 const all = s => document.querySelectorAll(s);
@@ -576,6 +634,139 @@ if ("serviceWorker" in navigator) {
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 </script>
-<footer>© 2026 Filimon wagdy · كل الحقوق محفوظة</footer>
+<footer>© 2026 Filo · كل الحقوق محفوظة</footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ======================= بوابة التسجيل + الحساب الموقوف ======================= */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var gate = $("gate"), stop = $("stop"), btn = $("gGo");
+
+  function me() { try { return JSON.parse(localStorage.getItem("filoUser") || "null"); } catch (e) { return null; } }
+  function isBlocked() { return localStorage.getItem("filoBlocked") === "1"; }
+  function locked() { return !me() || isBlocked(); }
+  function lock() { document.body.classList.add("locked"); }
+  function unlock() { document.body.classList.remove("locked"); }
+  function showGate() { gate.hidden = false; stop.hidden = true; lock(); }
+  function showStop() {
+    var u = me() || {};
+    $("stopWho").textContent = (u.name || "") + (u.email ? " · " + u.email : "");
+    stop.hidden = false; gate.hidden = true; lock();
+  }
+  function showApp() { gate.hidden = true; stop.hidden = true; unlock(); }
+  function err(m) { $("gateErr").textContent = m || ""; }
+
+  // مفيش ترجمة خالص قبل التسجيل، ولا لحساب موقوف
+  var realTranslate = window.translate;
+  if (typeof realTranslate === "function") {
+    window.translate = function () {
+      if (locked()) return Promise.reject(new Error("locked"));
+      return realTranslate.apply(this, arguments);
+    };
+  }
+  var realCamera = window.camera;
+  if (typeof realCamera === "function") {
+    window.camera = function () {
+      if (locked()) return;
+      return realCamera.apply(this, arguments);
+    };
+  }
+
+  function configMissing() {
+    var c = window.FIREBASE_CONFIG || {};
+    return !c.apiKey || !c.projectId || /PASTE_|PUT_|YOUR_/i.test(String(c.apiKey) + String(c.projectId));
+  }
+
+  // لو السيرفر مش بيرد (مثلًا قاعدة البيانات لسه مش متعملة) منعلّقش على طول
+  function withTimeout(p, ms, tag) {
+    return Promise.race([p, new Promise(function (_, no) {
+      setTimeout(function () { no(new Error(tag || "timeout")); }, ms);
+    })]);
+  }
+
+  var db = null;
+  function ready() {
+    if (db) return db;
+    if (!window.firebase || typeof window.firebase.initializeApp !== "function" || !window.firebase.firestore) throw new Error("sdk");
+    if (!window.firebase.apps.length) window.firebase.initializeApp(window.FIREBASE_CONFIG);
+    db = window.firebase.firestore();
+    return db;
+  }
+
+  async function register() {
+    var name = $("gName").value.trim().replace(/\s+/g, " ");
+    var mail = $("gMail").value.trim().toLowerCase();
+    var code = $("gCode").value.trim().toUpperCase();
+    var parts = name.split(" ").filter(Boolean);
+    if (parts.length < 3) return err("اكتب اسمك بالتلات أسماء (اسمك، اسم أبوك، اسم العيلة)");
+    if (parts.some(function (p) { return p.length < 2; })) return err("كل اسم لازم يكون حرفين على الأقل");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return err("الإيميل مش مظبوط، راجعه واكتبه تاني");
+    if (!/^[A-Z0-9]{6}$/.test(code)) return err("الكود ٦ حروف أو أرقام بالظبط");
+    if (configMissing()) return err("⚠️ إعدادات فايربيز لسه مش متظبطة (شوف الملاحظة اللي جاية مع الملفات)");
+    if (!navigator.onLine) return err("محتاج نت مرة واحدة بس وقت التسجيل");
+    btn.disabled = true;
+    err("⏳ بنتأكد من الكود...");
+    try {
+      var d = ready();
+      var codeRef = d.collection("codes").doc(code);
+      var snap = await withTimeout(codeRef.get(), 15000);
+      if (!snap.exists) { err("❌ الكود ده مش موجود، اتأكد منه وجرب تاني"); return; }
+      if (snap.data().used) { err("❌ الكود ده اتستخدم قبل كده، هات كود جديد من الإدارة"); return; }
+      var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "u" + Date.now() + Math.random().toString(16).slice(2, 10);
+      await withTimeout(d.runTransaction(async function (tx) {
+        var again = await tx.get(codeRef);
+        if (!again.exists || again.data().used) throw new Error("used");
+        tx.set(d.collection("users").doc(id), {
+          name: name, email: mail, code: code, blocked: false,
+          createdAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+          device: (navigator.userAgent || "").slice(0, 140)
+        });
+        tx.update(codeRef, { used: true, usedBy: id, usedAt: window.firebase.firestore.FieldValue.serverTimestamp() });
+      }), 20000);
+      localStorage.setItem("filoUser", JSON.stringify({ id: id, name: name, email: mail, code: code }));
+      localStorage.setItem("filoBlocked", "0");
+      err("");
+      showApp();
+      location.hash = "";
+    } catch (e) {
+      if (e && e.message === "used") err("❌ الكود ده اتستخدم قبل كده، هات كود جديد من الإدارة");
+      else if (e && e.message === "timeout") err("❌ السيرفر مش بيرد، اتأكد من النت وجرب تاني");
+      else if (e && e.message === "sdk") err("❌ محتاج نت أول مرة عشان يتأكد من الكود");
+      else err("❌ حصلت مشكلة، اتأكد من النت وجرب تاني");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // بيتأكد من حالة الحساب من السيرفر، ولو النت قطع بيمشي على اللي متخزن على الجهاز
+  async function check() {
+    var u = me();
+    if (!u || !u.id || !navigator.onLine || configMissing()) return;
+    try {
+      var d = ready();
+      var snap = await withTimeout(d.collection("users").doc(u.id).get(), 12000);
+      if (!snap.exists) return;
+      var blocked = !!snap.data().blocked;
+      localStorage.setItem("filoBlocked", blocked ? "1" : "0");
+      if (blocked) showStop(); else showApp();
+    } catch (e) {}
+  }
+
+  $("gCode").addEventListener("input", function () {
+    this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  });
+  btn.onclick = register;
+  [$("gName"), $("gMail"), $("gCode")].forEach(function (el) {
+    el.addEventListener("keydown", function (e) { if (e.key === "Enter") register(); });
+  });
+
+  var u = me();
+  if (!u) showGate(); else if (isBlocked()) showStop(); else showApp();
+  if (u) check();
+  addEventListener("online", check);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+})();
+</script>
 </body>
-</html>
+  </html>

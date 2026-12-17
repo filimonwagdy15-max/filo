@@ -74,6 +74,14 @@ body.locked>*:not(.screen){display:none!important}
 #crashBar a{color:#8fd6ff;text-decoration:underline;margin-inline-start:6px}
 #crashBar #crashClose{position:absolute;top:4px;left:8px;background:transparent;border:none;color:#ffd9ec;font-size:20px;line-height:1;padding:0 4px;cursor:pointer}
 body.locked #crashBar{display:block!important}
+/* ===== الكاميرا: إلغاء / إعادة ترجمة / الصورة كاملة ===== */
+#camCancel{background:linear-gradient(90deg,#e52bc0,#ff2d55);font-size:20px;padding:14px 26px}
+#camAgain{font-size:18px}
+#canvas{cursor:zoom-in}
+#full{position:fixed;inset:0;z-index:99990;background:rgba(4,3,14,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}
+#full img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:10px}
+#fullClose{position:absolute;top:10px;right:10px;width:44px;height:44px;margin:0;padding:0;border-radius:50%;background:#17142e;border:1px solid #5a45b8;color:#fff;font-size:22px;line-height:1}
+#fullDown{margin:16px auto 0;text-decoration:none;color:#fff}
 </style>
 </head>
 <body>
@@ -184,13 +192,20 @@ body.locked #crashBar{display:block!important}
 
 <section id="camera" hidden>
   <div><span data-t="from"></span> <select id="camFrom"></select>
-  <span data-t="to"></span> <select class="to"></select></div>
+  <span data-t="to"></span> <select id="camTo" class="to"></select></div>
   <label class="btn"><span data-t="shoot"></span><input type="file" accept="image/*" capture="environment" hidden></label>
   <label class="btn"><span data-t="gallery"></span><input type="file" accept="image/*" hidden></label>
   <div class="status" id="st2"></div>
   <p class="errHelp" id="camHelp" hidden><a data-t="errHelp" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a></p>
+  <button id="camCancel" data-t="cancel" hidden></button>
+  <button id="camAgain" data-t="again" hidden></button>
   <canvas id="canvas" hidden></canvas>
 </section>
+<div id="full" hidden>
+  <button id="fullClose" type="button">✕</button>
+  <img id="fullImg" alt="">
+  <a id="fullDown" class="btn" data-t="dl" download="filo-translate.png"></a>
+</div>
 
 <section id="set" hidden>
   <button id="helpBtn" data-t="help"></button>
@@ -230,8 +245,8 @@ body.locked #crashBar{display:block!important}
 const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
 const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
-const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
-const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
+const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",cancel:"✕ إلغاء",again:"🔄 إعادة ترجمة",dl:"⬇️ نزّل الصورة",canceled:"✕ اتلغى",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",cancel:"✕ Cancel",again:"🔄 Translate again",dl:"⬇️ Download image",canceled:"✕ Canceled",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
 
 // أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
 const NAMES = {
@@ -372,11 +387,13 @@ function langName(code, locale) {
   return n ? n[1] : code;
 }
 
-async function translate(text, from, to) {
+async function translate(text, from, to, signal) {
   const key = "filoMem:" + from + ":" + to + ":" + text;
   const saved = read(key, null);
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 12000);
+  const onAbort = () => stop.abort();
+  if (signal) { if (signal.aborted) { clearTimeout(timer); throw new Error("abort"); } signal.addEventListener("abort", onAbort, {once: true}); }
   const q = from === "ar" ? egyFix(text) : text;
   try {
     if (!navigator.onLine) throw new Error("offline");
@@ -390,7 +407,7 @@ async function translate(text, from, to) {
     // لو النت قطع، بنرجّع آخر ترجمة محفوظة لنفس الكلام
     if (saved && saved.t) return {text: saved.t};
     throw e;
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); if (signal) signal.removeEventListener("abort", onAbort); }
 }
 
 function fill() {
@@ -548,36 +565,68 @@ $("mic").onclick = () => {
   try { r.start(); } catch (e) { r.onend(); }
 };
 
-// الترجمة بالكاميرا
-let busy = false;
+// ===== الترجمة بالكاميرا =====
+let busy = false;              // فيه عملية شغالة دلوقتي
+let cam = null;                // آخر صورة اشتغلنا عليها {img, blocks, from, src}
+let camRun = 0;                // رقم العملية الحالية (بيتغيّر مع كل إلغاء)
+let camCtrl = null, camWorker = null;
+const CAMFONT = '"Noto Sans","Noto Naskh Arabic","Noto Sans Arabic","Noto Sans Hebrew","Noto Sans Devanagari","Noto Sans Thai","Noto Sans CJK SC","Noto Sans JP",Arial,sans-serif';
 
 // حالة الكاميرا + سطر «كلم الإدارة» لو الحالة رسالة خطأ
 function setSt(message) { $("st2").textContent = message; $("camHelp").hidden = String(message).indexOf("❌") < 0; }
 
-// الكلمات الواضحة بس، ومقسمة لأعمدة لو بينها مسافة كبيرة
-function pieces(lines) {
-  const found = [];
-  let total = 0, score = 0;
-  for (const line of lines) {
-    let part = null;
-    for (const word of line.words) {
-      total++;
-      const letters = (word.text.match(/\p{L}/gu) || []).length;
-      if (word.confidence < 65 || !letters) continue;
-      score += letters;
-      const b = word.bbox;
-      if (part && b.x0 - part.x1 < (b.y1 - b.y0) * 1.5) {
-        part.text += " " + word.text;
-        part.x1 = b.x1; part.y0 = Math.min(part.y0, b.y0); part.y1 = Math.max(part.y1, b.y1);
+// بنقسّم سطور الـOCR لمجموعات كلام: كل مجموعة كلام متصل، والمسافة الكبيرة تفصل (عشان الأعمدة)
+function groups(lines) {
+  const out = [];
+  for (const line of lines || []) {
+    const words = (line.words || []).filter(w => w.confidence >= 45 && /\p{L}/u.test(w.text));
+    if (!words.length) continue;
+    // ارتفاع السطر من كلمات السطر نفسه (مش من البلوك) عشان حجم الخط يبقى ثابت في السطر
+    const hs = words.map(w => w.bbox.y1 - w.bbox.y0).sort((a, b) => a - b);
+    const wh = hs[Math.floor(hs.length / 2)] || 10;
+    const cy = (line.bbox.y0 + line.bbox.y1) / 2;
+    const bandH = Math.min(Math.max(wh * 1.35, 8), Math.max(line.bbox.y1 - line.bbox.y0, 8));
+    const y0 = cy - bandH / 2, y1 = cy + bandH / 2;
+    let cur = null;
+    for (const w of words) {
+      const b = w.bbox;
+      if (cur && Math.max(b.x0, cur.x0) - Math.min(b.x1, cur.x1) <= wh * 1.5) {
+        cur.text += " " + w.text;
+        cur.x0 = Math.min(cur.x0, b.x0);
+        cur.x1 = Math.max(cur.x1, b.x1);
       } else {
-        part = {text: word.text, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1};
-        found.push(part);
+        cur = {text: w.text, x0: b.x0, y0, x1: b.x1, y1};
+        out.push(cur);
       }
     }
   }
-  const good = found.filter(p => (p.text.match(/\p{L}/gu) || []).length > 1);
-  const words = good.reduce((n, p) => n + p.text.split(" ").length, 0);
-  return {good, score, clear: total ? words / total : 0};
+  return out.filter(b => (b.text.match(/\p{L}/gu) || []).length >= 2);
+}
+
+// بنلمّ السطور اللي تحت بعض في نفس العمود في فقرة واحدة (ترجمة الجملة كاملة أدق بكتير)
+function paragraphs(blocks, from) {
+  const mul = RTL.includes(from) ? -1 : 1;
+  const sorted = blocks.slice().sort((a, b) => a.y0 - b.y0 || mul * (a.x0 - b.x0));
+  const out = [];
+  for (const b of sorted) {
+    const h = b.y1 - b.y0;
+    let host = null;
+    for (const p of out) {
+      const last = p.lines[p.lines.length - 1];
+      const gap = b.y0 - last.y1;
+      const ov = Math.min(p.x1, b.x1) - Math.max(p.x0, b.x0);
+      const minW = Math.min(p.x1 - p.x0, b.x1 - b.x0);
+      const sameWidth = Math.abs((p.x1 - p.x0) - (b.x1 - b.x0)) < Math.max(p.x1 - p.x0, b.x1 - b.x0) * 0.45;
+      if (gap >= -h * 0.7 && gap <= h * 0.7 && ov > minW * 0.6 && sameWidth && p.lines.length < 2) { host = p; break; }
+    }
+    if (host) {
+      host.lines.push(b);
+      host.x0 = Math.min(host.x0, b.x0); host.x1 = Math.max(host.x1, b.x1);
+      host.y1 = Math.max(host.y1, b.y1);
+    } else out.push({lines: [b], x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1});
+  }
+  for (const p of out) p.text = p.lines.map(l => l.text).join(" ");
+  return out;
 }
 
 function turn(img, degrees) {
@@ -593,72 +642,276 @@ function turn(img, degrees) {
   return c;
 }
 
-async function camera(file) {
-  if (!file || busy) return;
-  busy = true;
-  const status = $("st2"), canvas = $("canvas"), ctx = canvas.getContext("2d", {willReadFrequently: true});
-  const from = $("camFrom").value, to = all(".to")[0].value;
-  const paint = c => { canvas.width = c.width; canvas.height = c.height; ctx.drawImage(c, 0, 0); canvas.hidden = false; };
-  let worker, timer, over = false;
-  setSt(T.work);
+// نسخة معكوسة: بتفرق جداً في قراءة الكلام الأبيض على خلفية غامقة (زي سكرين شوت التطبيق)
+function invert(src) {
+  const c = document.createElement("canvas");
+  c.width = src.width; c.height = src.height;
+  const x = c.getContext("2d", {willReadFrequently: true});
+  x.drawImage(src, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { p[i] = 255 - p[i]; p[i + 1] = 255 - p[i + 1]; p[i + 2] = 255 - p[i + 2]; }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+
+async function readImage(img, lang, token) {
+  const w = await Tesseract.createWorker(OCR[lang], 1, {logger: m => {
+    if (token === camRun && m.status === "recognizing text") setSt(`${T.work} ${Math.round(m.progress * 100)}%`);
+  }});
+  camWorker = w;
+  if (token !== camRun) { try { w.terminate(); } catch (e) {} camWorker = null; return null; }
   try {
-    const img = await createImageBitmap(file);
-    paint(turn(img, 0));
-    const read = async () => {
-      const w = await Tesseract.createWorker(OCR[from], 1, {logger: m => {
-        if (!over && m.status === "recognizing text") setSt(`${T.work} ${Math.round(m.progress * 100)}%`);
-      }});
-      if (over) { w.terminate(); return; }
-      worker = w;
-      // لو الكلام مش واضح نجرب الصورة وهي ملفوفة
-      let best;
-      for (const degrees of [0, 90, 270, 180]) {
-        const c = turn(img, degrees);
-        const found = pieces((await w.recognize(c)).data.lines);
-        if (!best || found.score > best.score) best = {...found, c};
-        if (found.clear > 0.6 && found.score > 10) break;
+    let best = null, passes = 0;
+    for (const deg of [0, 90, 270, 180]) {
+      const c = turn(img, deg);
+      for (const inv of [false, true]) {
+        if (passes >= 6) break;
+        passes++;
+        const data = (await w.recognize(inv ? invert(c) : c)).data;
+        if (token !== camRun) return null;
+        const blocks = groups(data.lines);
+        const score = blocks.reduce((n, b) => n + (b.text.match(/\p{L}/gu) || []).length, 0);
+        if (!best || score > best.score) best = {score, blocks, src: c};
+        if (best.score >= 40) break;
       }
-      return best;
-    };
-    const limit = new Promise((_, no) => timer = setTimeout(() => no(new Error("timeout")), 150000));
-    const best = await Promise.race([read(), limit]);
-    if (!best.good.length) { setSt(T.noText); return; }
-    setSt(T.work);
-    const done = [];
-    for (let i = 0; i < best.good.length; i += 5) {
-      done.push(...await Promise.all(best.good.slice(i, i + 5).map(p => translate(p.text, from, to))));
+      if (best && best.score >= 40) break;
     }
-    paint(best.c);
-    const colors = best.good.map(p => ctx.getImageData(Math.max(0, p.x0 - 3), Math.max(0, p.y0 - 3), 1, 1).data);
-    best.good.forEach((p, i) => cover(ctx, p, colors[i]));
-    best.good.forEach((p, i) => draw(ctx, p, done[i].text, to, colors[i]));
-    setSt(T.done);
-  } catch (e) {
-    setSt(T.error);
+    return best;
   } finally {
-    over = true; busy = false; clearTimeout(timer);
-    if (worker) worker.terminate();
+    try { w.terminate(); } catch (e) {}
+    if (camWorker === w) camWorker = null;
   }
 }
 
-// يغطي الكلام الأصلي ويكتب الترجمة مكانه
-function cover(ctx, b, [r, g, bl]) {
-  ctx.fillStyle = `rgb(${r},${g},${bl})`;
-  ctx.fillRect(b.x0 - 2, b.y0 - 2, b.x1 - b.x0 + 4, b.y1 - b.y0 + 4);
+async function translateAll(paras, from, to, token) {
+  const out = new Array(paras.length), signal = camCtrl && camCtrl.signal;
+  let done = 0;
+  for (let i = 0; i < paras.length; i += 4) {
+    const part = paras.slice(i, i + 4);
+    const res = await Promise.all(part.map(p => translate(p.text, from, to, signal).catch(() => null)));
+    if (token !== camRun) return null;
+    res.forEach((r, k) => out[i + k] = r && r.text ? r.text : "");
+    done += part.length;
+    setSt(`${T.work} ${done}/${paras.length}`);
+  }
+  return out;
 }
 
-function draw(ctx, b, text, to, [r, g, bl]) {
-  const w = b.x1 - b.x0, h = b.y1 - b.y0;
-  ctx.fillStyle = r * 0.3 + g * 0.6 + bl * 0.1 > 110 ? "#000" : "#fff";
-  const size = h * 0.85;
-  ctx.font = `${size}px Arial`;
-  const wide = ctx.measureText(text).width;
-  if (wide > w) ctx.font = `${size * w / wide}px Arial`;
-  ctx.direction = RTL.includes(to) ? "rtl" : "ltr";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, b.x0 + w / 2, b.y0 + h / 2, w);
+function paint(src) {
+  const canvas = $("canvas"), ctx = canvas.getContext("2d");
+  canvas.width = src.width; canvas.height = src.height;
+  ctx.drawImage(src, 0, 0);
+  canvas.hidden = false;
 }
+
+// لون الخلفية الغالب جوه البلوك + مقاس الحبر (عشان حجم الخط يطلع مضبوط)
+function measure(ctx, b) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const x0 = Math.max(0, Math.floor(b.x0) - 1), y0 = Math.max(0, Math.floor(b.y0) - 1);
+  const x1 = Math.min(W - 1, Math.ceil(b.x1) + 1), y1 = Math.min(H - 1, Math.ceil(b.y1) + 1);
+  const w = Math.max(1, x1 - x0 + 1), h = Math.max(1, y1 - y0 + 1);
+  let d;
+  try { d = ctx.getImageData(x0, y0, w, h).data; } catch (e) { return {color: [255, 255, 255], ink: 0, inkW: 0}; }
+  const rs = [], gs = [], bs = [];
+  const step = Math.max(1, Math.floor((w * h) / 4000));
+  for (let i = 0; i < w * h; i += step) {
+    const k = i * 4;
+    rs.push(d[k]); gs.push(d[k + 1]); bs.push(d[k + 2]);
+  }
+  const mid = a => { a.sort((x, y) => x - y); return a[Math.floor(a.length / 2)] || 0; };
+  const color = [mid(rs), mid(gs), mid(bs)];
+  const rows = new Array(h).fill(0), cols = new Array(w).fill(0);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const k = (y * w + x) * 4;
+      if (Math.abs(d[k] - color[0]) + Math.abs(d[k + 1] - color[1]) + Math.abs(d[k + 2] - color[2]) > 100) {
+        rows[y]++; cols[x]++;
+      }
+    }
+  }
+  let yA = -1, yB = -1, xA = -1, xB = -1;
+  for (let y = 0; y < h; y++) if (rows[y] >= 2) { if (yA < 0) yA = y; yB = y; }
+  for (let x = 0; x < w; x++) if (cols[x] >= 2) { if (xA < 0) xA = x; xB = x; }
+  return {color, ink: yA < 0 ? 0 : yB - yA + 1, inkW: xA < 0 ? 0 : xB - xA + 1};
+}
+
+// تقسيم النص على سطور بعرض معيّن. بنحاول الأول من غير ما نكسّر أي كلمة.
+function wrapText(ctx, text, maxW, allowBreak) {
+  const rows = [];
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= 1) {
+    if (!allowBreak && ctx.measureText(text).width <= maxW) return {rows: [text], broke: false};
+    let cur = "", broke = false;
+    for (const ch of text) {
+      if (cur && ctx.measureText(cur + ch).width > maxW) { rows.push(cur); cur = ch; broke = true; }
+      else cur += ch;
+    }
+    if (cur) rows.push(cur);
+    return {rows, broke};
+  }
+  let cur = "", broke = false;
+  for (const w of words) {
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width <= maxW) { cur = t; continue; }
+    if (cur) rows.push(cur);
+    if (ctx.measureText(w).width > maxW) {
+      if (!allowBreak) return {rows: [], broke: true};
+      broke = true;
+      let piece = "";
+      for (const ch of w) {
+        if (piece && ctx.measureText(piece + ch).width > maxW) { rows.push(piece); piece = ch; }
+        else piece += ch;
+      }
+      cur = piece;
+    } else cur = w;
+  }
+  if (cur) rows.push(cur);
+  return {rows, broke};
+}
+
+function roomBelow(p, all) {
+  let bottom = Infinity;
+  for (const o of all) {
+    if (o === p) continue;
+    if (Math.min(p.x1, o.x1) - Math.max(p.x0, o.x0) > 0 && o.y0 >= p.y1 - 2) bottom = Math.min(bottom, o.y0 - 3);
+  }
+  return bottom;
+}
+
+// نغطي الكلام الأصلي ونكتب الترجمة مكانه: حجم مقروء، محاذاة صح، من غير تداخل
+function drawPara(ctx, p, text, dir, all) {
+  const h0 = Math.max(8, p.y1 - p.y0), width0 = Math.max(20, p.x1 - p.x0);
+  const perLine = h0 / Math.max(1, (p.lines || [1]).length);
+  const info = measure(ctx, p);
+  const fl = (p.lines && p.lines[0]) || p;
+  const fm = measure(ctx, fl);
+  // مساحة أفقية إضافية لو مفيش بلوك تاني جنبنا في نفس السطر
+  let left = 0, right = ctx.canvas.width;
+  for (const o of all) {
+    if (o === p) continue;
+    if (Math.min(p.y1, o.y1) - Math.max(p.y0, o.y0) > h0 * 0.3) {
+      if (o.x1 <= p.x0 + 4) left = Math.max(left, o.x1 + 3);
+      if (o.x0 >= p.x1 - 4) right = Math.min(right, o.x0 - 3);
+    }
+  }
+  const avail = dir === "rtl" ? p.x1 - left : right - p.x0;
+  const w = Math.max(width0, Math.min(width0 * 1.7, avail));
+  const bx = dir === "rtl" ? p.x1 - w : p.x0;
+  const bottom = Math.min(ctx.canvas.height - 2, roomBelow(p, all));
+  const maxH = Math.max(h0, Math.min(bottom - p.y0, h0 * 3.2));
+  const min = Math.max(7, Math.round(perLine * 0.42));
+  // مقاس الخط من عرض كلام المصدر نفسه (بيشتغل مع أي لغة وأي خط)
+  ctx.font = `100px ${CAMFONT}`;
+  const unit = ctx.measureText(fl.text).width || 1;
+  const byWidth = fm.inkW ? Math.round(fm.inkW / unit * 100) : 0;
+  const startSize = Math.max(min, Math.min(Math.round(perLine * 1.6), byWidth || Math.round(perLine * 0.85)));
+  let fit = null;
+  for (let size = startSize; size >= min; size--) {
+    ctx.font = `${size}px ${CAMFONT}`;
+    const res = wrapText(ctx, text, w, false);
+    if (res.broke) continue;
+    const lh = size * 1.22;
+    if (res.rows.length * lh <= maxH) { fit = {size, rows: res.rows, lh}; break; }
+  }
+  if (!fit) {
+    for (let size = startSize; size >= min; size--) {
+      ctx.font = `${size}px ${CAMFONT}`;
+      const res = wrapText(ctx, text, w, true);
+      const lh = size * 1.22;
+      if (res.rows.length * lh <= maxH) { fit = {size, rows: res.rows, lh}; break; }
+    }
+  }
+  if (!fit) {
+    ctx.font = `${min}px ${CAMFONT}`;
+    fit = {size: min, rows: wrapText(ctx, text, w, true).rows, lh: min * 1.22};
+  }
+  const usedH = Math.min(maxH, fit.rows.length * fit.lh);
+  const pad = Math.max(1.5, h0 * 0.07);
+  const [r, g, bl] = info.color;
+  ctx.fillStyle = `rgb(${r},${g},${bl})`;
+  ctx.fillRect(bx - pad, p.y0 - pad, w + pad * 2, Math.max(h0, usedH) + pad * 2);
+  ctx.fillStyle = (r * 0.3 + g * 0.59 + bl * 0.11) / 255 > 0.55 ? "#000" : "#fff";
+  ctx.font = `${fit.size}px ${CAMFONT}`;
+  ctx.direction = dir;
+  ctx.textAlign = dir === "rtl" ? "right" : "left";
+  ctx.textBaseline = "middle";
+  const x = dir === "rtl" ? bx + w : bx;
+  fit.rows.forEach((row, i) => ctx.fillText(row, x, p.y0 + fit.lh * (i + 0.5)));
+}
+
+async function camera(file) {
+  if (busy) return;
+  if (!file && !cam) return;
+  const from = $("camFrom").value, to = $("camTo").value;
+  const token = ++camRun;
+  busy = true;
+  camCtrl = new AbortController();
+  $("camCancel").hidden = false;
+  $("camAgain").hidden = true;
+  setSt(T.work);
+  try {
+    if (file) {
+      const img = await createImageBitmap(file);
+      if (token !== camRun) return;
+      cam = {img, blocks: null, from: "", src: null};
+    }
+    if (!cam) return;
+    if (!cam.blocks || cam.from !== from) {          // نفس اللغة؟ مش بنعيد الـOCR
+      const res = await readImage(cam.img, from, token);
+      if (!res || token !== camRun) return;
+      cam.blocks = res.blocks; cam.from = from; cam.src = res.src;
+    }
+    const paras = paragraphs(cam.blocks, from);
+    if (!paras.length) { setSt(T.noText); return; }
+    paint(cam.src);
+    const texts = await translateAll(paras, from, to, token);
+    if (!texts || token !== camRun) return;
+    const ctx = $("canvas").getContext("2d");
+    const dir = RTL.includes(to) ? "rtl" : "ltr";
+    paras.forEach((p, i) => { if (texts[i]) drawPara(ctx, p, texts[i], dir, paras); });
+    setSt(T.done);
+    $("camAgain").hidden = false;
+  } catch (e) {
+    if (token === camRun) setSt(String(e && e.name === "AbortError" ? T.canceled : T.error));
+  } finally {
+    if (token === camRun) { busy = false; camCtrl = null; $("camCancel").hidden = true; }
+  }
+}
+
+// إلغاء فوري: بنوقف الـOCR والترجمة والنت
+function cancelCam() {
+  camRun++;
+  if (camCtrl) { try { camCtrl.abort(); } catch (e) {} }
+  if (camWorker) { try { camWorker.terminate(); } catch (e) {} }
+  camCtrl = null; camWorker = null; busy = false;
+  $("camCancel").hidden = true;
+  setSt(T.canceled);
+  if (cam && cam.src) paint(cam.src); else $("canvas").hidden = true;
+  $("camAgain").hidden = !(cam && cam.blocks && cam.blocks.length);
+}
+
+// الضغط على الصورة: تكبير كامل + تنزيل
+function openFull() {
+  const canvas = $("canvas");
+  if (!canvas.width || canvas.hidden) return;
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    const img = $("fullImg");
+    if (img.dataset.url) { try { URL.revokeObjectURL(img.dataset.url); } catch (e) {} }
+    const url = URL.createObjectURL(blob);
+    img.dataset.url = url;
+    img.src = url;
+    $("fullDown").href = url;
+    $("fullDown").download = "filo-translate.png";
+    $("full").hidden = false;
+  }, "image/png");
+}
+
+$("camCancel").onclick = () => cancelCam();
+$("camAgain").onclick = () => camera(null);
+$("canvas").onclick = openFull;
+$("fullClose").onclick = () => { $("full").hidden = true; };
+$("full").onclick = e => { if (e.target.id === "full") $("full").hidden = true; };
 all("input[type=file]").forEach(i => i.onchange = () => { camera(i.files[0]); i.value = ""; });
 
 fill();
@@ -669,34 +922,73 @@ route();
 // إصلاح المايك
 $("from").value = "ar";
 all(".to").forEach(s => s.value = "en");
-let listener = null;
+let listener = null, silenceTimer = null, micManual = false;
+const MIC_SILENCE = 10000;   // ١٠ ثواني من غير أي كلام جديد، وبعدها بس المايك يقفل
+const MIC_FATAL = /not-allowed|service-not-allowed|audio-capture|language-not-supported/;
 $("mic").onclick = () => {
-  if (listener) return listener.stop();
+  if (listener) {            // الضغط تاني على المايك = إيقاف يدوي زي الأول
+    micManual = true;
+    clearTimeout(silenceTimer); silenceTimer = null;
+    try { listener.stop(); } catch (e) {}
+    return;
+  }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return show(T.micError);
   if (window.speechSynthesis) speechSynthesis.cancel();
   const from = $("from").value;
-  const r = listener = new SR();
-  r.lang = {ar:"ar-EG", en:"en-US", fr:"fr-FR", es:"es-ES", de:"de-DE"}[from] || from;
-  r.interimResults = true;
-  let text = "", error = "";
-  const timer = setTimeout(() => r.stop(), 15000);
-  r.onresult = e => {
-    text = [...e.results].map(x => x[0].transcript).join("");
-    $("input").value = text;
-  };
-  r.onerror = e => error = e.error;
-  r.onend = () => {
-    clearTimeout(timer);
+  const lang = {ar:"ar-EG", en:"en-US", fr:"fr-FR", es:"es-ES", de:"de-DE"}[from] || from;
+  let text = "", error = "", lastAt = Date.now(), silenceDone = false, emptyEnds = 0;
+  micManual = false;
+
+  function finish() {
+    clearTimeout(silenceTimer); silenceTimer = null;
     listener = null;
+    micManual = false;
     $("mic").style.color = "red";
     if (text) run();
     else show(`${T.micError} (${error || "no-speech"}) - ${langName(from, ui)}`);
-  };
+  }
+
+  function arm(ms) {         // عداد السكوت: بيتصفّر مع كل نتيجة جديدة
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => {
+      silenceTimer = null;
+      silenceDone = true;    // عدّت ١٠ ثواني سكوت: نقفل، و onend هو اللي بيكتب النص
+      try { listener && listener.stop(); } catch (e) { try { listener && listener.abort(); } catch (e2) {} }
+    }, Math.max(300, ms));
+  }
+
+  function start() {
+    const r = listener = new SR();
+    const base = text;       // الكلام اللي اتجمع قبل إعادة التشغيل
+    r.lang = lang;
+    r.continuous = true;     // مايقفش على أول سكتة قصيرة
+    r.interimResults = true;
+    r.onresult = e => {
+      lastAt = Date.now();
+      text = base + [...e.results].map(x => x[0].transcript).join("");
+      $("input").value = text;
+      arm(MIC_SILENCE);      // كل نتيجة جديدة بترجّع العداد من الأول
+    };
+    r.onerror = e => { error = e.error; };
+    r.onend = () => {
+      clearTimeout(silenceTimer); silenceTimer = null;
+      if (text.length > base.length) emptyEnds = 0; else emptyEnds++;
+      // المتصفح قفل لوحده (سكوت أو مدة) وإحنا لسه مقلناش خلاص: نكمّل لو آخر كلام قريب
+      if (!silenceDone && !micManual && !MIC_FATAL.test(error) && emptyEnds < 2 && Date.now() - lastAt < MIC_SILENCE) {
+        start();
+        return;
+      }
+      finish();
+    };
+    try { r.start(); } catch (e) { error = e.name || "start"; silenceDone = true; finish(); return; }
+    arm(MIC_SILENCE - (Date.now() - lastAt));
+  }
+
   reset();
   show(`${T.listen} (${langName(from, ui)})`);
   $("mic").style.color = "blue";
-  try { r.start(); } catch (e) { r.onend(); }
+  start();
 };
   </script>
 <script>
@@ -789,7 +1081,8 @@ if ("serviceWorker" in navigator) {
     })]);
   }
 
-  function ready() {
+  functi
+     function ready() {
     var f = window.firebase;
     if (!f || typeof f.initializeApp !== "function" || !f.firestore || !f.auth) throw new Error("sdk");
     if (!f.apps.length) f.initializeApp(window.FIREBASE_CONFIG);
@@ -1062,4 +1355,4 @@ if ("serviceWorker" in navigator) {
 })();
 </script>
 </body>
-     </html>
+</html>

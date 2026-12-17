@@ -66,9 +66,54 @@ body.locked>*:not(.screen){display:none!important}
 .errHelp{font-size:12px;margin:6px auto;max-width:330px;line-height:1.5;opacity:.85}
 .errHelp a{color:#8fd6ff;text-decoration:underline}
 #contactBtn{text-decoration:none}
+/* ===== بلّغ عن مشكلة ===== */
+#report .hint{font-size:15px;opacity:.8;max-width:80%;margin:6px auto;line-height:1.5}
+#report textarea{display:block;width:80%;max-width:400px;min-height:130px;margin:10px auto;padding:10px;font-size:17px;border-radius:8px;border:1px solid #5a45b8;background:#17142e;color:#fff;font-family:Arial;box-sizing:border-box;resize:vertical;text-align:right}
+/* ===== شريط وشاشة لو حصلت مشكلة ===== */
+#crashBar{position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#2a1030;border-top:1px solid #ff2db5;color:#ffd9ec;font-size:14px;line-height:1.5;padding:9px 34px 9px 12px;text-align:center;font-family:Arial;direction:rtl}
+#crashBar a{color:#8fd6ff;text-decoration:underline;margin-inline-start:6px}
+#crashBar #crashClose{position:absolute;top:4px;left:8px;background:transparent;border:none;color:#ffd9ec;font-size:20px;line-height:1;padding:0 4px;cursor:pointer}
+body.locked #crashBar{display:block!important}
 </style>
 </head>
 <body>
+<div id="crashBar" hidden>
+  <span data-crash-txt data-t="crashBar"></span>
+  <a data-crash-link data-t="crashLink" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a>
+  <button id="crashClose" type="button">×</button>
+</div>
+<script>
+/* لو حصل خطأ JavaScript غير متوقع: شريط صغير فيه «كلم الإدارة» من غير ما يوقف التطبيق */
+(function () {
+  var TXT = {
+    ar: { bar: "⚠️ حصلت مشكلة، كلم الإدارة", link: "كلم الإدارة على واتساب" },
+    en: { bar: "⚠️ Something went wrong, message the admin", link: "Message the admin on WhatsApp" }
+  };
+  function lang() {
+    try { var v = JSON.parse(localStorage.getItem("filoUI") || "\"ar\""); return TXT[v] ? v : "ar"; } catch (e) { return "ar"; }
+  }
+  window.filoCrash = function () {
+    var bar = document.getElementById("crashBar");
+    if (!bar || !bar.hidden) return;
+    var t = TXT[lang()];
+    var tx = bar.querySelector("[data-crash-txt]"), lk = bar.querySelector("[data-crash-link]");
+    if (tx) tx.textContent = t.bar;
+    if (lk) lk.textContent = t.link;
+    bar.hidden = false;
+  };
+  window.onerror = function () { window.filoCrash(); };
+  addEventListener("unhandledrejection", function () { window.filoCrash(); });
+  addEventListener("DOMContentLoaded", function () {
+    var x = document.getElementById("crashClose");
+    if (x) x.onclick = function () { document.getElementById("crashBar").hidden = true; };
+  });
+})();
+</script>
+<div id="crash" class="screen" hidden>
+  <h2>Filo Translate</h2>
+  <p class="hint" data-t="crashScreen"></p>
+  <a class="btn" data-t="crashLink" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a>
+</div>
 <div id="gate" class="screen" hidden dir="ltr">
   <h2>Filo Translate</h2>
   <p class="hint">Register once, and the app will remember you and open straight away. You need an access code from the admin.</p>
@@ -150,6 +195,7 @@ body.locked>*:not(.screen){display:none!important}
 <section id="set" hidden>
   <button id="helpBtn" data-t="help"></button>
   <a class="btn" id="contactBtn" data-t="contact" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a>
+  <button id="reportBtn" data-t="report"></button>
   <h3 data-t="choose"></h3>
   <input id="search" type="search" >
   <div id="list"></div>
@@ -171,13 +217,21 @@ body.locked>*:not(.screen){display:none!important}
   <p data-t="helpRefresh"></p>
 </section>
 
+<section id="report" hidden>
+  <h3 data-t="reportTitle"></h3>
+  <p class="hint" data-t="reportHint"></p>
+  <textarea id="repText" maxlength="1000" rows="5" dir="auto"></textarea>
+  <p class="status" id="repMsg"></p>
+  <button id="repSend" data-t="reportSend"></button>
+</section>
+
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
 const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
-const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة"};
-const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin"};
+const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
 
 // أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
 const NAMES = {
@@ -366,6 +420,7 @@ async function setUI(code) {
   all("[data-t]").forEach(el => el.textContent = T[el.dataset.t]);
   $("input").placeholder = T.type;
   $("search").placeholder = T.search;
+  if ($("repText")) $("repText").placeholder = T.reportPlaceholder;
   fill(); showList();
   if (!result) show(T.wait);
   return true;
@@ -393,7 +448,7 @@ addEventListener("hashchange", route);
 all("[data-go]").forEach(b => b.onclick = () => location.hash = b.dataset.go);
 $("gear").onclick = () => location.hash = "set";
 $("helpBtn").onclick = () => location.hash = "help";
-$("back").onclick = () => location.hash = location.hash === "#help" ? "set" : "";
+$("back").onclick = () => location.hash = (location.hash === "#help" || location.hash === "#report") ? "set" : "";
 all(".to").forEach(s => s.onchange = () => { all(".to").forEach(o => o.value = s.value); reset(); });
 $("from").onchange = reset;
 
@@ -890,9 +945,16 @@ if ("serviceWorker" in navigator) {
   }
 
   // ===== تشغيل الدخول التلقائي =====
+  function showCrash() {
+    gate.hidden = true; stop.hidden = true;
+    var c = $("crash"); if (c) c.hidden = false;
+    lock();
+  }
+
   function boot() {
     try { ready(); } catch (e) {
-      showGate("⚠️ You need internet the first time, to open the app");
+      // Firebase نفسه مش شغال: لو فيه حساب متخزن التطبيق يفتح عادي، ولو مفيش تظهر شاشة فيها لينك الإدارة
+      if (me()) showApp(); else showCrash();
       return;
     }
     auth.onAuthStateChanged(function (user) {
@@ -926,5 +988,78 @@ if ("serviceWorker" in navigator) {
   document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
 })();
 </script>
+<script>
+/* ======================= بلّغ عن مشكلة =======================
+   المستخدم بيكتب المشكلة، وبتتحفظ في /reports باسمه ورقمه، وبعدها شكراً وتقفل.
+   ================================================================= */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var btn = $("reportBtn"), send = $("repSend"), text = $("repText"), note = $("repMsg");
+  if (!btn || !send || !text || !note) return;
+  var db = null, sending = false;
+
+  function word(k) { try { return T[k] || ""; } catch (e) { return ""; } }
+  function say(m) { note.textContent = m || ""; }
+  function me() { try { return JSON.parse(localStorage.getItem("filoUser") || "null"); } catch (e) { return null; } }
+
+  function ready() {
+    var f = window.firebase;
+    if (!f || typeof f.initializeApp !== "function" || !f.firestore || !f.auth) throw new Error("sdk");
+    if (!f.apps.length) f.initializeApp(window.FIREBASE_CONFIG);
+    if (!db) db = f.firestore();
+    return db;
+  }
+
+  btn.onclick = function () {
+    text.value = "";
+    say("");
+    location.hash = "report";
+  };
+
+  send.onclick = async function () {
+    if (sending) return;
+    var body = String(text.value || "").replace(/\s+$/, "").replace(/^\s+/, "");
+    if (!body) return say(word("reportEmpty"));
+    if (body.length > 1000) body = body.slice(0, 1000);
+    var u = me();
+    if (!u || !u.uid) return say(word("reportNeedReg"));
+    if (!navigator.onLine) return say(word("reportError"));
+    sending = true; send.disabled = true;
+    say(word("work"));
+    try {
+      var d = ready();
+      var user = window.firebase.auth().currentUser;
+      if (!user) throw new Error("auth");
+      // لازم يكون عضو موجود في /members
+      var member = true;
+      try {
+        var m = await d.collection("members").doc(user.uid).get();
+        member = !!m.exists;
+      } catch (e) {
+        if (/permission-denied|not-found/i.test((e && (e.code || e.message)) || "")) member = false;
+      }
+      if (!member) { say(word("reportNeedReg")); return; }
+      await d.collection("reports").add({
+        uid: user.uid,
+        name: u.name || "",
+        phone: u.phone || "",
+        message: body,
+        createdAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+        status: "new"
+      });
+      text.value = "";
+      say(word("reportThanks"));
+      setTimeout(function () {
+        say("");
+        if (location.hash === "#report") location.hash = "set";
+      }, 1600);
+    } catch (e) {
+      say(word("reportError"));
+    } finally {
+      sending = false; send.disabled = false;
+    }
+  };
+})();
+</script>
 </body>
-</html>
+     </html>

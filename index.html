@@ -61,6 +61,11 @@ body.locked{overflow:hidden}
 body.locked>*:not(.screen){display:none!important}
 #gate{direction:ltr}
 #gate input{text-align:left}
+/* ===== تواصل مع الإدارة على واتساب ===== */
+.screen .btn{display:block;width:82%;max-width:330px;margin:18px auto;padding:14px;font-size:20px;box-sizing:border-box;text-decoration:none;color:#fff;border-radius:8px}
+.errHelp{font-size:12px;margin:6px auto;max-width:330px;line-height:1.5;opacity:.85}
+.errHelp a{color:#8fd6ff;text-decoration:underline}
+#contactBtn{text-decoration:none}
 </style>
 </head>
 <body>
@@ -71,6 +76,7 @@ body.locked>*:not(.screen){display:none!important}
   <input id="gPhone" type="tel" placeholder="Phone number" autocomplete="tel" inputmode="tel" dir="ltr">
   <input id="gCode" type="text" placeholder="Access code" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" dir="ltr">
   <p class="err" id="gateErr"></p>
+  <p class="errHelp" id="gateHelp" hidden><a data-t="errHelp" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a></p>
   <button id="gGo">Confirm registration</button>
 </div>
 
@@ -78,6 +84,8 @@ body.locked>*:not(.screen){display:none!important}
   <h2>الحساب موقوف</h2>
   <p class="hint">حسابك متوقف دلوقتي، والترجمة مقفولة خالص. كلّم الإدارة عشان يفتحوه تاني.</p>
   <p class="who" id="stopWho"></p>
+  <a class="btn" id="stopContact" data-t="contact" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a>
+  <p class="hint" data-t="contactLine"></p>
 </div>
 
 <script>
@@ -122,6 +130,7 @@ body.locked>*:not(.screen){display:none!important}
   <button id="say" data-t="say"></button>
   <button id="slow" data-t="slow"></button>
   <p id="output" dir="auto"></p>
+  <p class="errHelp" id="outHelp" hidden><a data-t="errHelp" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a></p>
   <button id="copy" data-t="copy"></button>
   <button id="save" data-t="save"></button>
   <button id="showWords" data-t="words"></button>
@@ -134,11 +143,13 @@ body.locked>*:not(.screen){display:none!important}
   <label class="btn"><span data-t="shoot"></span><input type="file" accept="image/*" capture="environment" hidden></label>
   <label class="btn"><span data-t="gallery"></span><input type="file" accept="image/*" hidden></label>
   <div class="status" id="st2"></div>
+  <p class="errHelp" id="camHelp" hidden><a data-t="errHelp" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a></p>
   <canvas id="canvas" hidden></canvas>
 </section>
 
 <section id="set" hidden>
   <button id="helpBtn" data-t="help"></button>
+  <a class="btn" id="contactBtn" data-t="contact" href="https://wa.me/201271207428" target="_blank" rel="noopener"></a>
   <h3 data-t="choose"></h3>
   <input id="search" type="search" >
   <div id="list"></div>
@@ -165,8 +176,8 @@ body.locked>*:not(.screen){display:none!important}
 const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
 const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
-const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها."};
-const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it."};
+const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة"};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin"};
 
 // أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
 const NAMES = {
@@ -387,7 +398,7 @@ all(".to").forEach(s => s.onchange = () => { all(".to").forEach(o => o.value = s
 $("from").onchange = reset;
 
 // الترجمة بالكتابة والكلام
-function show(message) { $("output").textContent = message; }
+function show(message) { $("output").textContent = message; $("outHelp").hidden = String(message).indexOf("❌") < 0; }
 function reset() { job++; result = ""; show(T.wait); }
 async function run() {
   const text = $("input").value.trim();
@@ -485,6 +496,9 @@ $("mic").onclick = () => {
 // الترجمة بالكاميرا
 let busy = false;
 
+// حالة الكاميرا + سطر «كلم الإدارة» لو الحالة رسالة خطأ
+function setSt(message) { $("st2").textContent = message; $("camHelp").hidden = String(message).indexOf("❌") < 0; }
+
 // الكلمات الواضحة بس، ومقسمة لأعمدة لو بينها مسافة كبيرة
 function pieces(lines) {
   const found = [];
@@ -531,13 +545,13 @@ async function camera(file) {
   const from = $("camFrom").value, to = all(".to")[0].value;
   const paint = c => { canvas.width = c.width; canvas.height = c.height; ctx.drawImage(c, 0, 0); canvas.hidden = false; };
   let worker, timer, over = false;
-  status.textContent = T.work;
+  setSt(T.work);
   try {
     const img = await createImageBitmap(file);
     paint(turn(img, 0));
     const read = async () => {
       const w = await Tesseract.createWorker(OCR[from], 1, {logger: m => {
-        if (!over && m.status === "recognizing text") status.textContent = `${T.work} ${Math.round(m.progress * 100)}%`;
+        if (!over && m.status === "recognizing text") setSt(`${T.work} ${Math.round(m.progress * 100)}%`);
       }});
       if (over) { w.terminate(); return; }
       worker = w;
@@ -553,8 +567,8 @@ async function camera(file) {
     };
     const limit = new Promise((_, no) => timer = setTimeout(() => no(new Error("timeout")), 150000));
     const best = await Promise.race([read(), limit]);
-    if (!best.good.length) { status.textContent = T.noText; return; }
-    status.textContent = T.work;
+    if (!best.good.length) { setSt(T.noText); return; }
+    setSt(T.work);
     const done = [];
     for (let i = 0; i < best.good.length; i += 5) {
       done.push(...await Promise.all(best.good.slice(i, i + 5).map(p => translate(p.text, from, to))));
@@ -563,9 +577,9 @@ async function camera(file) {
     const colors = best.good.map(p => ctx.getImageData(Math.max(0, p.x0 - 3), Math.max(0, p.y0 - 3), 1, 1).data);
     best.good.forEach((p, i) => cover(ctx, p, colors[i]));
     best.good.forEach((p, i) => draw(ctx, p, done[i].text, to, colors[i]));
-    status.textContent = T.done;
+    setSt(T.done);
   } catch (e) {
-    status.textContent = T.error;
+    setSt(T.error);
   } finally {
     over = true; busy = false; clearTimeout(timer);
     if (worker) worker.terminate();
@@ -657,7 +671,7 @@ if ("serviceWorker" in navigator) {
   function locked() { return !me() || isBlocked(); }
   function lock() { document.body.classList.add("locked"); }
   function unlock() { document.body.classList.remove("locked"); }
-  function err(m) { $("gateErr").textContent = m || ""; }
+  function err(m) { $("gateErr").textContent = m || ""; $("gateHelp").hidden = !m; }
 
   // لو الكود اتعلّم مستعمل باسمه بس إنشاء العضوية فشل، بنحفظه عشان نكمل من غير كود جديد
   function claim() { try { return JSON.parse(localStorage.getItem("filoClaim") || "null"); } catch (e) { return null; } }

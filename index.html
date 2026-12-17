@@ -59,17 +59,19 @@ footer{font-size:12px;opacity:.55;margin:26px auto 18px;text-align:center}
 .screen .who{font-size:14px;opacity:.7;margin-top:6px}
 body.locked{overflow:hidden}
 body.locked>*:not(.screen){display:none!important}
+#gate{direction:ltr}
+#gate input{text-align:left}
 </style>
 </head>
 <body>
-<div id="gate" class="screen" hidden>
+<div id="gate" class="screen" hidden dir="ltr">
   <h2>Filo Translate</h2>
-  <p class="hint">سجّل مرة واحدة بس، وبعد كده التطبيق هيفضل فاكرك ويدخلك على طول.</p>
-  <input id="gName" type="text" placeholder="الاسم بالكامل (تلات أسماء)" autocomplete="name">
-  <input id="gMail" type="email" placeholder="الإيميل" autocomplete="email" dir="ltr">
-  <input id="gCode" type="text" placeholder="كود الدخول (٦ حروف أو أرقام)" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" dir="ltr">
+  <p class="hint">Register once, and the app will remember you and open straight away. You need an access code from the admin.</p>
+  <input id="gName" type="text" placeholder="Full name (three parts)" autocomplete="name">
+  <input id="gPhone" type="tel" placeholder="Phone number" autocomplete="tel" inputmode="tel" dir="ltr">
+  <input id="gCode" type="text" placeholder="Access code" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" dir="ltr">
   <p class="err" id="gateErr"></p>
-  <button id="gGo">تأكيد التسجيل</button>
+  <button id="gGo">Confirm registration</button>
 </div>
 
 <div id="stop" class="screen" hidden>
@@ -89,7 +91,7 @@ body.locked>*:not(.screen){display:none!important}
     document.body.classList.add("locked");
   } else if (b) {
     document.getElementById("stop").hidden = false;
-    document.getElementById("stopWho").textContent = (u.name || "") + " · " + (u.email || "");
+    document.getElementById("stopWho").textContent = (u.name || "") + " · " + (u.phone || u.email || "");
     document.body.classList.add("locked");
   }
 })();
@@ -651,7 +653,8 @@ if ("serviceWorker" in navigator) {
   function showGate() { gate.hidden = false; stop.hidden = true; lock(); }
   function showStop() {
     var u = me() || {};
-    $("stopWho").textContent = (u.name || "") + (u.email ? " · " + u.email : "");
+    var who = u.phone || u.email || "";
+    $("stopWho").textContent = (u.name || "") + (who ? " · " + who : "");
     stop.hidden = false; gate.hidden = true; lock();
   }
   function showApp() { gate.hidden = true; stop.hidden = true; unlock(); }
@@ -671,6 +674,14 @@ if ("serviceWorker" in navigator) {
       if (locked()) return;
       return realCamera.apply(this, arguments);
     };
+  }
+
+  // رقم موبايل مصري: 11 رقم بيبدأ بـ 01 — بنسامح المسافات و +20 و 0020
+  function normPhone(v) {
+    var s = String(v || "").replace(/[\s\-()]/g, "");
+    if (/^\+20/.test(s)) s = "0" + s.slice(3);
+    else if (/^0020/.test(s)) s = "0" + s.slice(4);
+    return s;
   }
 
   function configMissing() {
@@ -696,44 +707,44 @@ if ("serviceWorker" in navigator) {
 
   async function register() {
     var name = $("gName").value.trim().replace(/\s+/g, " ");
-    var mail = $("gMail").value.trim().toLowerCase();
+    var phone = normPhone($("gPhone").value);
     var code = $("gCode").value.trim().toUpperCase();
     var parts = name.split(" ").filter(Boolean);
-    if (parts.length < 3) return err("اكتب اسمك بالتلات أسماء (اسمك، اسم أبوك، اسم العيلة)");
-    if (parts.some(function (p) { return p.length < 2; })) return err("كل اسم لازم يكون حرفين على الأقل");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return err("الإيميل مش مظبوط، راجعه واكتبه تاني");
-    if (!/^[A-Z0-9]{6}$/.test(code)) return err("الكود ٦ حروف أو أرقام بالظبط");
-    if (configMissing()) return err("⚠️ إعدادات فايربيز لسه مش متظبطة (شوف الملاحظة اللي جاية مع الملفات)");
-    if (!navigator.onLine) return err("محتاج نت مرة واحدة بس وقت التسجيل");
+    if (parts.length < 3) return err("Write your full name in three parts (your name, your father's name, the family name)");
+    if (parts.some(function (p) { return p.length < 2; })) return err("Each name must be at least two letters");
+    if (!/^01[0125][0-9]{8}$/.test(phone)) return err("Enter a valid Egyptian mobile number: 11 digits starting 01 (010, 011, 012 or 015)");
+    if (!/^[A-Z0-9]{6}$/.test(code)) return err("The access code is exactly 6 letters or numbers");
+    if (configMissing()) return err("⚠️ Firebase is not set up yet (see the note that came with the files)");
+    if (!navigator.onLine) return err("You need internet once, just for registration");
     btn.disabled = true;
-    err("⏳ بنتأكد من الكود...");
+    err("⏳ Checking your code...");
     try {
       var d = ready();
       var codeRef = d.collection("codes").doc(code);
       var snap = await withTimeout(codeRef.get(), 15000);
-      if (!snap.exists) { err("❌ الكود ده مش موجود، اتأكد منه وجرب تاني"); return; }
-      if (snap.data().used) { err("❌ الكود ده اتستخدم قبل كده، هات كود جديد من الإدارة"); return; }
+      if (!snap.exists) { err("❌ That code does not exist. Check it and try again"); return; }
+      if (snap.data().used) { err("❌ That code was already used. Get a new one from the admin"); return; }
       var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "u" + Date.now() + Math.random().toString(16).slice(2, 10);
       await withTimeout(d.runTransaction(async function (tx) {
         var again = await tx.get(codeRef);
         if (!again.exists || again.data().used) throw new Error("used");
         tx.set(d.collection("users").doc(id), {
-          name: name, email: mail, code: code, blocked: false,
+          name: name, phone: phone, code: code, blocked: false,
           createdAt: window.firebase.firestore.FieldValue.serverTimestamp(),
           device: (navigator.userAgent || "").slice(0, 140)
         });
         tx.update(codeRef, { used: true, usedBy: id, usedAt: window.firebase.firestore.FieldValue.serverTimestamp() });
       }), 20000);
-      localStorage.setItem("filoUser", JSON.stringify({ id: id, name: name, email: mail, code: code }));
+      localStorage.setItem("filoUser", JSON.stringify({ id: id, name: name, phone: phone, code: code }));
       localStorage.setItem("filoBlocked", "0");
       err("");
       showApp();
       location.hash = "";
     } catch (e) {
-      if (e && e.message === "used") err("❌ الكود ده اتستخدم قبل كده، هات كود جديد من الإدارة");
-      else if (e && e.message === "timeout") err("❌ السيرفر مش بيرد، اتأكد من النت وجرب تاني");
-      else if (e && e.message === "sdk") err("❌ محتاج نت أول مرة عشان يتأكد من الكود");
-      else err("❌ حصلت مشكلة، اتأكد من النت وجرب تاني");
+      if (e && e.message === "used") err("❌ That code was already used. Get a new one from the admin");
+      else if (e && e.message === "timeout") err("❌ The server is not responding. Check your internet and try again");
+      else if (e && e.message === "sdk") err("❌ Internet is needed the first time to check the code");
+      else err("❌ Something went wrong. Check your internet and try again");
     } finally {
       btn.disabled = false;
     }
@@ -757,7 +768,7 @@ if ("serviceWorker" in navigator) {
     this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
   });
   btn.onclick = register;
-  [$("gName"), $("gMail"), $("gCode")].forEach(function (el) {
+  [$("gName"), $("gPhone"), $("gCode")].forEach(function (el) {
     el.addEventListener("keydown", function (e) { if (e.key === "Enter") register(); });
   });
 
@@ -769,4 +780,4 @@ if ("serviceWorker" in navigator) {
 })();
 </script>
 </body>
-  </html>
+     </html>

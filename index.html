@@ -923,7 +923,7 @@ route();
 $("from").value = "ar";
 all(".to").forEach(s => s.value = "en");
 let listener = null, silenceTimer = null, micManual = false;
-const MIC_SILENCE = 1000;   // ١٠ ثواني من غير أي كلام جديد، وبعدها بس المايك يقفل
+const MIC_SILENCE = 2000;   // ١٠ ثواني من غير أي كلام جديد، وبعدها بس المايك يقفل
 const MIC_FATAL = /not-allowed|service-not-allowed|audio-capture|language-not-supported/;
 $("mic").onclick = () => {
   if (listener) {            // الضغط تاني على المايك = إيقاف يدوي زي الأول

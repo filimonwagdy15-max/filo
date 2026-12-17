@@ -184,7 +184,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
       var nm = el("div", "nm", u.name || "(من غير اسم)");
       nm.append(el("span", "badge " + (u.blocked ? "no" : "ok"), u.blocked ? "موقوف" : "شغال"));
       card.append(nm);
-      card.append(el("div", "row", "📧 " + (u.email || "")));
+      card.append(el("div", "row", "📱 " + (u.phone || u.email || "")));
       card.append(el("div", "row", "🔑 " + (u.code || "") + (when(u.createdAt) ? "  ·  📅 " + when(u.createdAt) : "")));
       var b = el("button", "", u.blocked ? "✅ فك الحجب" : "🚫 احجب الحساب");
       b.onclick = function () { toggle(u); };

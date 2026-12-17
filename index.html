@@ -592,7 +592,7 @@ function groups(lines) {
     let cur = null;
     for (const w of words) {
       const b = w.bbox;
-      if (cur && Math.max(b.x0, cur.x0) - Math.min(b.x1, cur.x1) <= wh * 1.5) {
+      if (cur && Math.max(b.x0, cur.x0) - Math.min(b.x1, cur.x1) <= wh * 4) {
         cur.text += " " + w.text;
         cur.x0 = Math.min(cur.x0, b.x0);
         cur.x1 = Math.max(cur.x1, b.x1);
@@ -602,34 +602,47 @@ function groups(lines) {
       }
     }
   }
-  return out.filter(b => (b.text.match(/\p{L}/gu) || []).length >= 2);
+  return out.filter(b => (b.text.match(/[\p{L}\d]/gu) || []).length >= 2);
 }
 
-// بنلمّ السطور اللي تحت بعض في نفس العمود في فقرة واحدة (ترجمة الجملة كاملة أدق بكتير)
-function paragraphs(blocks, from) {
-  const mul = RTL.includes(from) ? -1 : 1;
-  const sorted = blocks.slice().sort((a, b) => a.y0 - b.y0 || mul * (a.x0 - b.x0));
+// بنلمّ البلوكات اللي على نفس السطر في سطر واحد، وبعدين نترجم السطر كامل (مش كل بلوك لوحده)
+function lines(blocks, from) {
+  const rtl = RTL.includes(from);
+  const sorted = blocks.slice().sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
   const out = [];
   for (const b of sorted) {
-    const h = b.y1 - b.y0;
+    const h = Math.max(6, b.y1 - b.y0);
     let host = null;
-    for (const p of out) {
-      const last = p.lines[p.lines.length - 1];
-      const gap = b.y0 - last.y1;
-      const ov = Math.min(p.x1, b.x1) - Math.max(p.x0, b.x0);
-      const minW = Math.min(p.x1 - p.x0, b.x1 - b.x0);
-      const sameWidth = Math.abs((p.x1 - p.x0) - (b.x1 - b.x0)) < Math.max(p.x1 - p.x0, b.x1 - b.x0) * 0.45;
-      if (gap >= -h * 0.7 && gap <= h * 0.7 && ov > minW * 0.6 && sameWidth && p.lines.length < 2) { host = p; break; }
+    for (const o of out) {
+      const ov = Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0);
+      const gap = Math.max(b.x0, o.x0) - Math.min(b.x1, o.x1);
+      if (ov > Math.min(h, o.y1 - o.y0) * 0.5 && gap <= h * 2.5) { host = o; break; }
     }
     if (host) {
-      host.lines.push(b);
+      host.parts.push(b);
       host.x0 = Math.min(host.x0, b.x0); host.x1 = Math.max(host.x1, b.x1);
-      host.y1 = Math.max(host.y1, b.y1);
-    } else out.push({lines: [b], x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1});
+      host.y0 = Math.min(host.y0, b.y0); host.y1 = Math.max(host.y1, b.y1);
+    } else out.push({parts: [b], x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1});
   }
-  for (const p of out) p.text = p.lines.map(l => l.text).join(" ");
-  return out;
+  for (const o of out) {
+    o.parts.sort((a, b) => rtl ? b.x0 - a.x0 : a.x0 - b.x0);
+    o.text = o.parts.map(x => x.text).join(" ");
+  }
+  return out.sort((a, b) => a.y0 - b.y0 || (rtl ? b.x0 - a.x0 : a.x0 - b.x0));
 }
+
+// النص ده أصلاً بلغة الترجمة؟ (عشان مانترجمهوش ونبوّظ الصورة)
+const SCRIPTS = {ar: /[\u0600-\u06FF]/, he: /[\u0590-\u05FF]/, ru: /[\u0400-\u04FF]/, el: /[\u0370-\u03FF]/,
+  hi: /[\u0900-\u097F]/, th: /[\u0E00-\u0E7F]/, ja: /[\u3040-\u30FF]/, ko: /[\uAC00-\uD7AF]/, zh: /[\u4E00-\u9FFF]/, en: /[A-Za-z]/};
+function inTargetScript(text, to) {
+  const re = SCRIPTS[to];
+  if (!re) return false;
+  const letters = text.match(/\p{L}/gu) || [];
+  if (!letters.length) return true;
+  return letters.filter(ch => re.test(ch)).length / letters.length >= 0.7;
+}
+// أرقام وتواريخ وموبايلات: مش بنترجمها عشان جوجل مابوّظهاش
+function justNumbers(text) { return /\d/.test(text) && /^[\d\s\p{P}\p{S}]+$/u.test(text); }
 
 function turn(img, degrees) {
   const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
@@ -646,10 +659,10 @@ function turn(img, degrees) {
 
 // نسخة معكوسة: بتفرق جداً في قراءة الكلام الأبيض على خلفية غامقة (زي سكرين شوت التطبيق)
 function invert(src) {
-     const c = document.createElement("canvas");
+  const c = document.createElement("canvas");
   c.width = src.width; c.height = src.height;
   const x = c.getContext("2d", {willReadFrequently: true});
-  x.drawImage(src, 0, 0);
+     x.drawImage(src, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
   for (let i = 0; i < p.length; i += 4) { p[i] = 255 - p[i]; p[i + 1] = 255 - p[i + 1]; p[i + 2] = 255 - p[i + 2]; }
   x.putImageData(d, 0, 0);
@@ -666,7 +679,8 @@ function ocrKey() { return OCR_KEY; }
 function blocksFromCloud(lines, rtl) {
   const out = [];
   for (const line of lines || []) {
-    const ws = (line.Words || []).filter(w => /\p{L}/u.test(w.WordText || ""));
+    // الأرقام والتواريخ جزء من السطر: لو شيلناها الترجمة بتطلع ناقصة والأرقام تفضل مكشوفة
+    const ws = (line.Words || []).filter(w => (w.WordText || "").trim());   // كل الكلمات بما فيها الشرطة والنقطتين
     if (!ws.length) continue;
     const h = Math.max(...ws.map(w => w.Height)) || line.MaxHeight || 10;
     const y0 = Math.min(...ws.map(w => w.Top));
@@ -676,7 +690,7 @@ function blocksFromCloud(lines, rtl) {
     for (const w of ordered) {
       const x0 = w.Left, x1 = w.Left + w.Width;
       // نفس السطر أفقياً وكمان نفس الارتفاع: السحابي ساعات بيلزق سطرين في سطر واحد
-      if (cur && Math.abs(w.Top - cur.top) <= h * 0.6 && Math.max(x0, cur.x0) - Math.min(x1, cur.x1) <= h * 1.5) {
+      if (cur && Math.abs(w.Top - cur.top) <= h * 0.6 && Math.max(x0, cur.x0) - Math.min(x1, cur.x1) <= h * 4) {
         cur.text += " " + w.WordText;
         cur.x0 = Math.min(cur.x0, x0); cur.x1 = Math.max(cur.x1, x1);
         cur.y0 = Math.min(cur.y0, w.Top); cur.y1 = Math.max(cur.y1, w.Top + w.Height);
@@ -686,7 +700,7 @@ function blocksFromCloud(lines, rtl) {
       }
     }
   }
-  return out.filter(b => (b.text.match(/\p{L}/gu) || []).length >= 2);
+  return out.filter(b => (b.text.match(/[\p{L}\d]/gu) || []).length >= 2);
 }
 
 async function cloudRead(img, from, token) {
@@ -764,17 +778,24 @@ async function readImage(img, lang, token) {
   }
 }
 
-async function translateAll(paras, from, to, token) {
-  const out = new Array(paras.length), signal = camCtrl && camCtrl.signal;
-  let done = 0;
-  for (let i = 0; i < paras.length; i += 4) {
-    const part = paras.slice(i, i + 4);
-    const res = await Promise.all(part.map(p => translate(p.text, from, to, signal).catch(() => null)));
+async function translateAll(rows, from, to, token) {
+  const out = new Array(rows.length), signal = camCtrl && camCtrl.signal, cache = new Map();
+  let done = 0, ok = 0;
+  for (let i = 0; i < rows.length; i += 4) {
+    const part = rows.slice(i, i + 4);
+    const res = await Promise.all(part.map(p => {
+      const key = p.text;
+      if (!cache.has(key)) {
+        cache.set(key, translate(p.text, from, to, signal).then(r => (r && r.text) || "").catch(() => ""));
+      }
+      return cache.get(key);
+    }));
     if (token !== camRun) return null;
-    res.forEach((r, k) => out[i + k] = r && r.text ? r.text : "");
+    res.forEach((r, k) => { out[i + k] = r; if (r) ok++; });
     done += part.length;
-    setSt(`${T.work} ${done}/${paras.length}`);
+    setSt(`${T.work} ${done}/${rows.length}`);
   }
+  out.ok = ok;
   return out;
 }
 
@@ -877,7 +898,7 @@ function drawPara(ctx, p, text, dir, all) {
   }
   const avail = dir === "rtl" ? p.x1 - left : right - p.x0;
   const w = Math.max(width0, Math.min(width0 * 1.7, avail));
-  const bx = dir === "rtl" ? p.x1 - w : p.x0;
+  const bx = Math.max(0, Math.min(ctx.canvas.width - w, dir === "rtl" ? p.x1 - w : p.x0));
   const bottom = Math.min(ctx.canvas.height - 2, roomBelow(p, all));
   const maxH = Math.max(h0, Math.min(bottom - p.y0, h0 * 3.2));
   const min = Math.max(7, Math.round(perLine * 0.42));
@@ -910,7 +931,9 @@ function drawPara(ctx, p, text, dir, all) {
   const pad = Math.max(1.5, h0 * 0.07);
   const [r, g, bl] = info.color;
   ctx.fillStyle = `rgb(${r},${g},${bl})`;
-  ctx.fillRect(bx - pad, p.y0 - pad, w + pad * 2, Math.max(h0, usedH) + pad * 2);
+  // الصندوق مايعديش السطر اللي تحته عشان ماياكلش كلامه
+  const rectH = Math.min(Math.max(h0, usedH), Math.max(h0, bottom - p.y0)) + pad * 2;
+  ctx.fillRect(bx - pad, p.y0 - pad, w + pad * 2, rectH);
   ctx.fillStyle = (r * 0.3 + g * 0.59 + bl * 0.11) / 255 > 0.55 ? "#000" : "#fff";
   ctx.font = `${fit.size}px ${CAMFONT}`;
   ctx.direction = dir;
@@ -952,14 +975,25 @@ async function camera(file) {
       if (!res || token !== camRun) return;
       cam.blocks = res.blocks; cam.from = from; cam.src = res.src; cam.engine = engine;
     }
-    const paras = paragraphs(cam.blocks, from);
-    if (!paras.length) { setSt(T.noText); return; }
+    const rows = lines(cam.blocks, from);
+    if (!rows.length) { setSt(T.noText); return; }
+    // سيب اللي أصلاً بلغة الترجمة، والأرقام، واللي مالوش معنى
+    rows.forEach(r => { r.skip = from === to || justNumbers(r.text) || inTargetScript(r.text, to); });
+    const work = rows.filter(r => !r.skip);
     paint(cam.src);
-    const texts = await translateAll(paras, from, to, token);
-    if (!texts || token !== camRun) return;
+    let texts = [];
+    if (work.length) {
+      texts = await translateAll(work, from, to, token);
+      if (!texts || token !== camRun) return;
+      if (!texts.ok) { setSt(T.error); return; }          // الترجمة فشلت كلها: نقول للمستخدم
+    }
     const ctx = $("canvas").getContext("2d");
     const dir = RTL.includes(to) ? "rtl" : "ltr";
-    paras.forEach((p, i) => { if (texts[i]) drawPara(ctx, p, texts[i], dir, paras); });
+    work.forEach((p, i) => {
+      const t = texts[i];
+      if (!t || t.trim().toLowerCase() === p.text.trim().toLowerCase()) return;   // مفيش تغيير؟ منرسمش
+      drawPara(ctx, p, t, dir, rows);
+    });
     setSt(`${T.done} · ${cam.engine === "cloud" ? T.ocrOn : T.ocrOff}`);
     $("camAgain").hidden = false;
   } catch (e) {

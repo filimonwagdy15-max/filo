@@ -247,8 +247,8 @@ body.locked #crashBar{display:block!important}
 const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
 const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
-const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",stopRec:"⏹ إيقاف",cancel:"✕ إلغاء",again:"🔄 إعادة ترجمة",dl:"⬇️ نزّل الصورة",canceled:"✕ اتلغى",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
-const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",stopRec:"⏹ Stop",cancel:"✕ Cancel",again:"🔄 Translate again",dl:"⬇️ Download image",canceled:"✕ Canceled",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
+const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",stopRec:"⏹ إيقاف",ocrOn:"☁️ قراءة سحابية",ocrOff:"💻 قراءة محلية",cancel:"✕ إلغاء",again:"🔄 إعادة ترجمة",dl:"⬇️ نزّل الصورة",canceled:"✕ اتلغى",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",stopRec:"⏹ Stop",ocrOn:"☁️ Cloud reading",ocrOff:"💻 Local reading",cancel:"✕ Cancel",again:"🔄 Translate again",dl:"⬇️ Download image",canceled:"✕ Canceled",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
 
 // أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
 const NAMES = {
@@ -594,7 +594,7 @@ function groups(lines) {
       const b = w.bbox;
       if (cur && Math.max(b.x0, cur.x0) - Math.min(b.x1, cur.x1) <= wh * 1.5) {
         cur.text += " " + w.text;
-           cur.x0 = Math.min(cur.x0, b.x0);
+        cur.x0 = Math.min(cur.x0, b.x0);
         cur.x1 = Math.max(cur.x1, b.x1);
       } else {
         cur = {text: w.text, x0: b.x0, y0, x1: b.x1, y1};
@@ -646,7 +646,7 @@ function turn(img, degrees) {
 
 // نسخة معكوسة: بتفرق جداً في قراءة الكلام الأبيض على خلفية غامقة (زي سكرين شوت التطبيق)
 function invert(src) {
-  const c = document.createElement("canvas");
+     const c = document.createElement("canvas");
   c.width = src.width; c.height = src.height;
   const x = c.getContext("2d", {willReadFrequently: true});
   x.drawImage(src, 0, 0);
@@ -654,6 +654,85 @@ function invert(src) {
   for (let i = 0; i < p.length; i += 4) { p[i] = 255 - p[i]; p[i + 1] = 255 - p[i + 1]; p[i + 2] = 255 - p[i + 2]; }
   x.putImageData(d, 0, 0);
   return c;
+}
+
+// ===== محرك قراءة سحابي (OCR.space) كبديل أقوى =====
+const CLOUD_LANG = {ar:"ara", en:"eng", fr:"fre", es:"spa", de:"ger", it:"ita", pt:"por", ru:"rus", nl:"dut", pl:"pol", tr:"tur", cs:"cze", sv:"swe", da:"dan", fi:"fin", el:"gre", hu:"hun", ro:"rum", sl:"slv", hr:"hrv", bg:"bul", ko:"kor", ja:"jpn", zh:"chs", chs:"chs", cht:"cht"};
+
+const OCR_KEY = "K8539144209537988957";   // مفتاح فيلو من OCR.space (جوه الكود عمدًا)
+function ocrKey() { return OCR_KEY; }
+
+// كلام الـOCR السحابي → نفس شكل البلوكات اللي بنرسمها
+function blocksFromCloud(lines, rtl) {
+  const out = [];
+  for (const line of lines || []) {
+    const ws = (line.Words || []).filter(w => /\p{L}/u.test(w.WordText || ""));
+    if (!ws.length) continue;
+    const h = Math.max(...ws.map(w => w.Height)) || line.MaxHeight || 10;
+    const y0 = Math.min(...ws.map(w => w.Top));
+    const y1 = Math.max(...ws.map(w => w.Top + w.Height));
+    const ordered = ws.slice().sort((a, b) => rtl ? b.Left - a.Left : a.Left - b.Left);
+    let cur = null;
+    for (const w of ordered) {
+      const x0 = w.Left, x1 = w.Left + w.Width;
+      // نفس السطر أفقياً وكمان نفس الارتفاع: السحابي ساعات بيلزق سطرين في سطر واحد
+      if (cur && Math.abs(w.Top - cur.top) <= h * 0.6 && Math.max(x0, cur.x0) - Math.min(x1, cur.x1) <= h * 1.5) {
+        cur.text += " " + w.WordText;
+        cur.x0 = Math.min(cur.x0, x0); cur.x1 = Math.max(cur.x1, x1);
+        cur.y0 = Math.min(cur.y0, w.Top); cur.y1 = Math.max(cur.y1, w.Top + w.Height);
+      } else {
+        cur = {text: w.WordText, top: w.Top, x0, y0: w.Top, x1, y1: w.Top + w.Height};
+        out.push(cur);
+      }
+    }
+  }
+  return out.filter(b => (b.text.match(/\p{L}/gu) || []).length >= 2);
+}
+
+async function cloudRead(img, from, token) {
+  if (!navigator.onLine) throw new Error("offline");
+  const src = turn(img, 0);
+  // JPEG عشان حجم الصورة يبقى تحت حد الخطة المجانية
+  const data = src.toDataURL("image/jpeg", 0.85);
+  const body = new URLSearchParams();
+  body.set("base64Image", data);
+  body.set("language", CLOUD_LANG[from] || "eng");
+  body.set("isOverlayRequired", "true");
+  body.set("scale", "false");
+  body.set("OCREngine", "1");
+  body.set("detectOrientation", "true");
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 25000);
+  const onAbort = () => ctl.abort();
+  if (camCtrl) camCtrl.signal.addEventListener("abort", onAbort, {once: true});
+  const ask = async lang => {
+    body.set("language", lang);
+    const res = await fetch("https://api.ocr.space/parse/image", {
+      method: "POST",
+      headers: {"apikey": ocrKey()},
+      body, signal: ctl.signal
+    });
+    if (!res.ok) throw new Error("http " + res.status);
+    return res.json();
+  };
+  try {
+    let data2 = await ask(CLOUD_LANG[from] || "eng");
+    if (token !== camRun) return null;
+    // بعض المفاتيح (زي مفتاح التجربة) بترفض لغات معينة: بنجرب إنجليزي مرة واحدة
+    const msg = [].concat(data2.ErrorMessage || []).join(" ");
+    if (data2.IsErroredOnProcessing && /E201|language/i.test(msg) && (CLOUD_LANG[from] || "eng") !== "eng") {
+      data2 = await ask("eng");
+      if (token !== camRun) return null;
+    }
+    if (data2.IsErroredOnProcessing) throw new Error("api");
+    const first = (data2.ParsedResults || [])[0];
+    if (!first) throw new Error("empty");
+    const lines = (first.TextOverlay && first.TextOverlay.Lines) || [];
+    return {blocks: blocksFromCloud(lines, RTL.includes(from)), src};
+  } finally {
+    clearTimeout(timer);
+    if (camCtrl) camCtrl.signal.removeEventListener("abort", onAbort);
+  }
 }
 
 async function readImage(img, lang, token) {
@@ -859,9 +938,19 @@ async function camera(file) {
     }
     if (!cam) return;
     if (!cam.blocks || cam.from !== from) {          // نفس اللغة؟ مش بنعيد الـOCR
-      const res = await readImage(cam.img, from, token);
+      let res = null, engine = "";
+      try {
+        res = await cloudRead(cam.img, from, token);   // المحرك السحابي الأول
+        engine = "cloud";
+      } catch (e) { res = null; }
+      if (token !== camRun) return;
+      const letters = res ? res.blocks.reduce((n, b) => n + (b.text.match(/\p{L}/gu) || []).length, 0) : 0;
+      if (!res || letters < 8) {                       // مفيش مفتاح / النت وقع / قراءة ضعيفة → المحلي
+        res = await readImage(cam.img, from, token);
+        engine = "local";
+      }
       if (!res || token !== camRun) return;
-      cam.blocks = res.blocks; cam.from = from; cam.src = res.src;
+      cam.blocks = res.blocks; cam.from = from; cam.src = res.src; cam.engine = engine;
     }
     const paras = paragraphs(cam.blocks, from);
     if (!paras.length) { setSt(T.noText); return; }
@@ -871,7 +960,7 @@ async function camera(file) {
     const ctx = $("canvas").getContext("2d");
     const dir = RTL.includes(to) ? "rtl" : "ltr";
     paras.forEach((p, i) => { if (texts[i]) drawPara(ctx, p, texts[i], dir, paras); });
-    setSt(T.done);
+    setSt(`${T.done} · ${cam.engine === "cloud" ? T.ocrOn : T.ocrOff}`);
     $("camAgain").hidden = false;
   } catch (e) {
     if (token === camRun) setSt(String(e && e.name === "AbortError" ? T.canceled : T.error));

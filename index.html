@@ -638,27 +638,52 @@ if ("serviceWorker" in navigator) {
 </script>
 <footer>© 2026 Filo · كل الحقوق محفوظة</footer>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-/* ======================= بوابة التسجيل + الحساب الموقوف ======================= */
+/* ======================= بوابة التسجيل + الحساب الموقوف =======================
+   كل مستخدم بياخد حساب مجهول (Anonymous) من Firebase أول ما يفتح التطبيق.
+   التسجيل: الكود لازم يكون موجود في /codes/{code} ولسه ما اتستخدمش.
+   المستخدم بيعلّمه «مستعمل» باسمه، وبعدها بيعمل /members/{uid} بحالة active
+   وبيدخل على طول — مفيش انتظار موافقة. الإدارة هي اللي بتحجب أو تعمل خروج.
+   ========================================================================== */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var gate = $("gate"), stop = $("stop"), btn = $("gGo");
+  var db = null, auth = null, uid = "", busy = false, signedIn = false;
 
   function me() { try { return JSON.parse(localStorage.getItem("filoUser") || "null"); } catch (e) { return null; } }
   function isBlocked() { return localStorage.getItem("filoBlocked") === "1"; }
   function locked() { return !me() || isBlocked(); }
   function lock() { document.body.classList.add("locked"); }
   function unlock() { document.body.classList.remove("locked"); }
-  function showGate() { gate.hidden = false; stop.hidden = true; lock(); }
+  function err(m) { $("gateErr").textContent = m || ""; }
+
+  // لو الكود اتعلّم مستعمل باسمه بس إنشاء العضوية فشل، بنحفظه عشان نكمل من غير كود جديد
+  function claim() { try { return JSON.parse(localStorage.getItem("filoClaim") || "null"); } catch (e) { return null; } }
+  function setClaim(c) {
+    try { if (c) localStorage.setItem("filoClaim", JSON.stringify(c)); else localStorage.removeItem("filoClaim"); } catch (e) {}
+  }
+
+  function showGate(message) {
+    gate.hidden = false; stop.hidden = true; lock();
+    err(message || "");
+  }
   function showStop() {
     var u = me() || {};
-    var who = u.phone || u.email || "";
+    var who = u.phone || "";
     $("stopWho").textContent = (u.name || "") + (who ? " · " + who : "");
     stop.hidden = false; gate.hidden = true; lock();
   }
-  function showApp() { gate.hidden = true; stop.hidden = true; unlock(); }
-  function err(m) { $("gateErr").textContent = m || ""; }
+  function showApp() {
+    gate.hidden = true; stop.hidden = true; unlock();
+  }
+
+  function wipeSession() {
+    try { localStorage.removeItem("filoUser"); } catch (e) {}
+    try { localStorage.setItem("filoBlocked", "0"); } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+  }
 
   // مفيش ترجمة خالص قبل التسجيل، ولا لحساب موقوف
   var realTranslate = window.translate;
@@ -689,22 +714,48 @@ if ("serviceWorker" in navigator) {
     return !c.apiKey || !c.projectId || /PASTE_|PUT_|YOUR_/i.test(String(c.apiKey) + String(c.projectId));
   }
 
-  // لو السيرفر مش بيرد (مثلًا قاعدة البيانات لسه مش متعملة) منعلّقش على طول
   function withTimeout(p, ms, tag) {
     return Promise.race([p, new Promise(function (_, no) {
       setTimeout(function () { no(new Error(tag || "timeout")); }, ms);
     })]);
   }
 
-  var db = null;
   function ready() {
-    if (db) return db;
-    if (!window.firebase || typeof window.firebase.initializeApp !== "function" || !window.firebase.firestore) throw new Error("sdk");
-    if (!window.firebase.apps.length) window.firebase.initializeApp(window.FIREBASE_CONFIG);
-    db = window.firebase.firestore();
+    var f = window.firebase;
+    if (!f || typeof f.initializeApp !== "function" || !f.firestore || !f.auth) throw new Error("sdk");
+    if (!f.apps.length) f.initializeApp(window.FIREBASE_CONFIG);
+    if (!db) db = f.firestore();
+    if (!auth) auth = f.auth();
     return db;
   }
 
+  function stamp() { return window.firebase.firestore.FieldValue.serverTimestamp(); }
+
+  function waitAuth() {
+    return new Promise(function (ok) {
+      if (auth && auth.currentUser) return ok(auth.currentUser);
+      if (!auth) return ok(null);
+      var off = auth.onAuthStateChanged(function (u) { off(); ok(u); });
+      setTimeout(function () { off(); ok(auth.currentUser || null); }, 15000);
+    });
+  }
+
+  function saveSession(id, name, phone, code, blocked) {
+    try {
+      localStorage.setItem("filoUser", JSON.stringify({ uid: id, name: name || "", phone: phone || "", code: code || "" }));
+      localStorage.setItem("filoBlocked", blocked ? "1" : "0");
+    } catch (e) {}
+  }
+
+  // بيكمّل العضوية بعد ما الكود بقى باسمه
+  async function makeMember(d, id, c) {
+    await withTimeout(d.collection("members").doc(id).set({
+      name: c.name, phone: c.phone, code: c.code, status: "active",
+      createdAt: stamp(), device: (navigator.userAgent || "").slice(0, 140)
+    }), 20000);
+  }
+
+  // ===== التسجيل =====
   async function register() {
     var name = $("gName").value.trim().replace(/\s+/g, " ");
     var phone = normPhone($("gPhone").value);
@@ -718,50 +769,132 @@ if ("serviceWorker" in navigator) {
     if (!navigator.onLine) return err("You need internet once, just for registration");
     btn.disabled = true;
     err("⏳ Checking your code...");
+    var mine = { name: name, phone: phone, code: code };
     try {
       var d = ready();
-      var codeRef = d.collection("codes").doc(code);
-      var snap = await withTimeout(codeRef.get(), 15000);
-      if (!snap.exists) { err("❌ That code does not exist. Check it and try again"); return; }
-      if (snap.data().used) { err("❌ That code was already used. Get a new one from the admin"); return; }
-      var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "u" + Date.now() + Math.random().toString(16).slice(2, 10);
-      await withTimeout(d.runTransaction(async function (tx) {
-        var again = await tx.get(codeRef);
-        if (!again.exists || again.data().used) throw new Error("used");
-        tx.set(d.collection("users").doc(id), {
-          name: name, phone: phone, code: code, blocked: false,
-          createdAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-          device: (navigator.userAgent || "").slice(0, 140)
-        });
-        tx.update(codeRef, { used: true, usedBy: id, usedAt: window.firebase.firestore.FieldValue.serverTimestamp() });
-      }), 20000);
-      localStorage.setItem("filoUser", JSON.stringify({ id: id, name: name, phone: phone, code: code }));
-      localStorage.setItem("filoBlocked", "0");
+      var user = auth.currentUser || await waitAuth();
+      if (!user) throw new Error("auth");
+      var id = user.uid;
+      var waiting = claim();
+      var claimed = waiting && waiting.code === code;
+
+      if (!claimed) {
+        // الكود موجود ولسه مستعمل؟ (القواعد بترفض القراءة لو مستعمل أو مش موجود)
+        try {
+          var snap = await withTimeout(d.collection("codes").doc(code).get(), 15000);
+          if (!snap.exists) throw new Error("badcode");
+        } catch (e) {
+          if (e && e.message === "badcode") throw e;
+          if (/permission-denied|not-found/i.test((e && (e.code || e.message)) || "")) throw new Error("badcode");
+          // مشكلة نت: نكمل ونخلي الكتابة هي اللي تحكم
+        }
+        // نعلّمه مستعمل باسمه — مرة واحدة بس
+        try {
+          await withTimeout(d.collection("codes").doc(code).update({ used: true, usedBy: id, usedAt: stamp() }), 15000);
+        } catch (e) {
+          if (/permission-denied|not-found/i.test((e && (e.code || e.message)) || "")) throw new Error("badcode");
+          throw e;
+        }
+      }
+
+      try {
+        await makeMember(d, id, mine);
+      } catch (e) {
+        // الكود بقى باسمه خلاص: بنحفظه ونكمّل بعدين من غير كود جديد
+        setClaim(mine);
+        throw new Error("retry");
+      }
+
+      setClaim(null);
+      saveSession(id, name, phone, code, false);
       err("");
       showApp();
       location.hash = "";
     } catch (e) {
-      if (e && e.message === "used") err("❌ That code was already used. Get a new one from the admin");
-      else if (e && e.message === "timeout") err("❌ The server is not responding. Check your internet and try again");
-      else if (e && e.message === "sdk") err("❌ Internet is needed the first time to check the code");
-      else err("❌ Something went wrong. Check your internet and try again");
+      var m = (e && (e.code || e.message)) || "";
+      if (m === "badcode" || /permission-denied|not-found/i.test(m)) {
+        err("❌ That code is wrong or was already used. Ask the admin for a new one");
+      } else if (m === "retry") {
+        err("❌ Your code was accepted but the account could not be saved. Check your internet and press the button again");
+      } else if (m === "auth" || /auth\//.test(m)) {
+        err("❌ Sign-in is not available right now. Try again later");
+      } else if (/timeout|unavailable|network|offline/i.test(m)) {
+        err("❌ The server is not responding. Check your internet and try again");
+      } else {
+        err("❌ Something went wrong. Check your internet and try again");
+      }
     } finally {
       btn.disabled = false;
     }
   }
 
-  // بيتأكد من حالة الحساب من السيرفر، ولو النت قطع بيمشي على اللي متخزن على الجهاز
-  async function check() {
-    var u = me();
-    if (!u || !u.id || !navigator.onLine || configMissing()) return;
+  // ===== بيتأكد من حالة الحساب من السيرفر =====
+  async function refresh() {
+    if (busy) return;
+    var cached = me();
+    if (!navigator.onLine || configMissing()) {
+      if (cached) { if (isBlocked()) showStop(); else showApp(); }
+      else showGate("⚠️ You need internet once, to register");
+      return;
+    }
+    busy = true;
     try {
       var d = ready();
-      var snap = await withTimeout(d.collection("users").doc(u.id).get(), 12000);
-      if (!snap.exists) return;
-      var blocked = !!snap.data().blocked;
-      localStorage.setItem("filoBlocked", blocked ? "1" : "0");
-      if (blocked) showStop(); else showApp();
-    } catch (e) {}
+      var id = uid || (auth && auth.currentUser && auth.currentUser.uid) || (cached && cached.uid) || "";
+      if (!id) return; // لسه مفيش حساب: سيب شاشة التسجيل ورسالتها زي ما هي
+      var m = await withTimeout(d.collection("members").doc(id).get(), 12000);
+      if (m.exists) {
+        var data = m.data() || {};
+        var blocked = data.status === "blocked" || data.blocked === true;
+        saveSession(id, data.name, data.phone, data.code, blocked);
+        if (blocked) showStop(); else showApp();
+        return;
+      }
+      // لسه مش عضو: لو كان علّم كود باسمه وعضويته ما اتعملتش، بنكملها هنا
+      var c = claim();
+      if (c) {
+        try {
+          await makeMember(d, id, c);
+          setClaim(null);
+          saveSession(id, c.name, c.phone, c.code, false);
+          showApp();
+          return;
+        } catch (e) {}
+      }
+      var had = !!(cached && cached.uid === id);
+      wipeSession();
+      // كان مسجل قبل كده وبقى مش عضو؟ يبقى الإدارة عملتله تسجيل خروج
+      showGate(had ? "🚪 The admin signed you out. You need a new access code to get back in." : "");
+    } catch (e) {
+      // النت قطع أو السيرفر مش بيرد: بنمشي على اللي متخزن على الجهاز
+      var c2 = me();
+      if (c2) { if (isBlocked()) showStop(); else showApp(); }
+      else showGate("");
+    } finally {
+      busy = false;
+    }
+  }
+
+  // ===== تشغيل الدخول التلقائي =====
+  function boot() {
+    try { ready(); } catch (e) {
+      showGate("⚠️ You need internet the first time, to open the app");
+      return;
+    }
+    auth.onAuthStateChanged(function (user) {
+      if (user) { uid = user.uid; signedIn = true; refresh(); return; }
+      if (signedIn) return;
+      auth.signInAnonymously().catch(function (e) {
+        var code = (e && e.code) || "";
+        if (code === "auth/operation-not-allowed") {
+          showGate("⚠️ Anonymous sign-in is turned off in Firebase. Enable it in Authentication → Sign-in method.");
+        } else if (code === "auth/admin-restricted-operation") {
+          showGate("⚠️ Anonymous sign-in is turned off in Firebase. Enable it in Authentication → Sign-in method.");
+        } else {
+          showGate("⚠️ You need internet the first time, to open the app");
+        }
+      });
+    });
   }
 
   $("gCode").addEventListener("input", function () {
@@ -773,11 +906,11 @@ if ("serviceWorker" in navigator) {
   });
 
   var u = me();
-  if (!u) showGate(); else if (isBlocked()) showStop(); else showApp();
-  if (u) check();
-  addEventListener("online", check);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+  if (!u) showGate(""); else if (isBlocked()) showStop(); else showApp();
+  boot();
+  addEventListener("online", refresh);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
 })();
 </script>
 </body>
-     </html>
+</html>

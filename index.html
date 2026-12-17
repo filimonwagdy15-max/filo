@@ -76,6 +76,7 @@ body.locked>*:not(.screen){display:none!important}
 body.locked #crashBar{display:block!important}
 /* ===== الكاميرا: إلغاء / إعادة ترجمة / الصورة كاملة ===== */
 #camCancel{background:linear-gradient(90deg,#e52bc0,#ff2d55);font-size:20px;padding:14px 26px}
+#micStop{background:linear-gradient(90deg,#e52bc0,#ff2d55);font-size:17px;padding:10px 18px}
 #camAgain{font-size:18px}
 #canvas{cursor:zoom-in}
 #full{position:fixed;inset:0;z-index:99990;background:rgba(4,3,14,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}
@@ -172,6 +173,7 @@ body.locked #crashBar{display:block!important}
     <span id="clear">×</span>
     <span id="mic">🎤</span>
   </div>
+  <div><button id="micStop" hidden></button></div>
   <br>
   <label><span data-t="from"></span>:</label>
   <select id="from"></select>
@@ -245,8 +247,8 @@ body.locked #crashBar{display:block!important}
 const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
 const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
-const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",cancel:"✕ إلغاء",again:"🔄 إعادة ترجمة",dl:"⬇️ نزّل الصورة",canceled:"✕ اتلغى",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
-const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",cancel:"✕ Cancel",again:"🔄 Translate again",dl:"⬇️ Download image",canceled:"✕ Canceled",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
+const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",stopRec:"⏹ إيقاف",cancel:"✕ إلغاء",again:"🔄 إعادة ترجمة",dl:"⬇️ نزّل الصورة",canceled:"✕ اتلغى",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",stopRec:"⏹ Stop",cancel:"✕ Cancel",again:"🔄 Translate again",dl:"⬇️ Download image",canceled:"✕ Canceled",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
 
 // أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
 const NAMES = {
@@ -592,7 +594,7 @@ function groups(lines) {
       const b = w.bbox;
       if (cur && Math.max(b.x0, cur.x0) - Math.min(b.x1, cur.x1) <= wh * 1.5) {
         cur.text += " " + w.text;
-        cur.x0 = Math.min(cur.x0, b.x0);
+           cur.x0 = Math.min(cur.x0, b.x0);
         cur.x1 = Math.max(cur.x1, b.x1);
       } else {
         cur = {text: w.text, x0: b.x0, y0, x1: b.x1, y1};
@@ -922,74 +924,107 @@ route();
 // إصلاح المايك
 $("from").value = "ar";
 all(".to").forEach(s => s.value = "en");
-let listener = null, silenceTimer = null, micManual = false;
-const MIC_SILENCE = 2000;   // ١٠ ثواني من غير أي كلام جديد، وبعدها بس المايك يقفل
+let mic = null, micRun = 0, silenceTimer = null, tickTimer = null, watchdogTimer = null;
+const MIC_SILENCE = 5000;    // سكوت: بعد ما تعدّي، المايك يقفل ويكتب اللي اتقال
+const MIC_MAX = 60000;       // أقصى مدة تسجيل: بعدها يقفل ويكتب اللي اتقال مهما كان في دوشة
 const MIC_FATAL = /not-allowed|service-not-allowed|audio-capture|language-not-supported/;
-$("mic").onclick = () => {
-  if (listener) {            // الضغط تاني على المايك = إيقاف يدوي زي الأول
-    micManual = true;
-    clearTimeout(silenceTimer); silenceTimer = null;
-    try { listener.stop(); } catch (e) {}
-    return;
-  }
+
+function micButton(on, sec) {
+  const b = $("micStop");
+  if (!b) return;
+  b.hidden = !on;
+  if (on) b.textContent = `${T.stopRec} · ${sec || 0}ث`;
+}
+function clearMicTimers() {
+  clearTimeout(silenceTimer); clearTimeout(watchdogTimer); clearInterval(tickTimer);
+  silenceTimer = watchdogTimer = tickTimer = null;
+}
+function finishMic() {
+  const m = mic;
+  clearMicTimers();
+  mic = null;
+  micButton(false);
+  $("mic").style.color = "red";
+  if (!m) return;
+  const text = m.text.trim();
+  if (text) run();
+  else show(`${T.micError} (${m.error || "no-speech"}) - ${langName(m.from, ui)}`);
+}
+function stopMic() {
+  const m = mic;
+  if (!m) return;
+  m.manual = true;
+  clearMicTimers();
+  try { if (m.r) m.r.stop(); } catch (e) {}
+  // لو المتصفح مابلّغش إنه وقف، نقفل بالإيد
+  watchdogTimer = setTimeout(() => {
+    if (mic !== m) return;
+    try { if (m.r) m.r.abort(); } catch (e) {}
+    finishMic();
+  }, 1500);
+}
+function startMic() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return show(T.micError);
   if (window.speechSynthesis) speechSynthesis.cancel();
   const from = $("from").value;
   const lang = {ar:"ar-EG", en:"en-US", fr:"fr-FR", es:"es-ES", de:"de-DE"}[from] || from;
-  let text = "", error = "", lastAt = Date.now(), silenceDone = false, emptyEnds = 0;
-  micManual = false;
+  const m = mic = {from, lang, text: "", lastAt: Date.now(), startedAt: Date.now(), manual: false, error: "", restarts: 0, empty: 0, r: null};
 
-  function finish() {
-    clearTimeout(silenceTimer); silenceTimer = null;
-    listener = null;
-    micManual = false;
-    $("mic").style.color = "red";
-    if (text) run();
-    else show(`${T.micError} (${error || "no-speech"}) - ${langName(from, ui)}`);
-  }
-
-  function arm(ms) {         // عداد السكوت: بيتصفّر مع كل نتيجة جديدة
+  function arm(ms) {                    // عداد السكوت: بيتصفّر مع كل كلام جديد
     clearTimeout(silenceTimer);
-    silenceTimer = setTimeout(() => {
-      silenceTimer = null;
-      silenceDone = true;    // عدّت ١٠ ثواني سكوت: نقفل، و onend هو اللي بيكتب النص
-      try { listener && listener.stop(); } catch (e) { try { listener && listener.abort(); } catch (e2) {} }
-    }, Math.max(300, ms));
+    silenceTimer = setTimeout(() => { if (mic === m) stopMic(); }, Math.max(300, ms));
   }
-
-  function start() {
-    const r = listener = new SR();
-    const base = text;       // الكلام اللي اتجمع قبل إعادة التشغيل
-    r.lang = lang;
-    r.continuous = true;     // مايقفش على أول سكتة قصيرة
+  function session() {
+    if (mic !== m) return;
+    const r = m.r = new SR();
+    const base = m.text;
+    r.lang = m.lang;
+    r.continuous = true;                // مايقفش على أول سكتة قصيرة
     r.interimResults = true;
     r.onresult = e => {
-      lastAt = Date.now();
-      text = base + [...e.results].map(x => x[0].transcript).join("");
-      $("input").value = text;
-      arm(MIC_SILENCE);      // كل نتيجة جديدة بترجّع العداد من الأول
+      if (mic !== m) return;
+      const t = base + [...e.results].map(x => x[0].transcript).join("");
+      if (t === m.text) return;
+      const grew = t.length > m.text.length;
+      m.text = t;
+      $("input").value = t;
+      if (grew) { m.lastAt = Date.now(); arm(MIC_SILENCE); }   // الكلام الجديد بس هو اللي بيرجّع العداد
     };
-    r.onerror = e => { error = e.error; };
+    r.onerror = e => { m.error = e.error; };
     r.onend = () => {
-      clearTimeout(silenceTimer); silenceTimer = null;
-      if (text.length > base.length) emptyEnds = 0; else emptyEnds++;
-      // المتصفح قفل لوحده (سكوت أو مدة) وإحنا لسه مقلناش خلاص: نكمّل لو آخر كلام قريب
-      if (!silenceDone && !micManual && !MIC_FATAL.test(error) && emptyEnds < 2 && Date.now() - lastAt < MIC_SILENCE) {
-        start();
+      if (mic !== m) return;
+      clearTimeout(silenceTimer);
+      const idle = Date.now() - m.lastAt;
+      if (!m.manual && !MIC_FATAL.test(m.error || "") && idle < MIC_SILENCE && m.restarts < 40) {
+        m.restarts++;
+        if (m.text.length > base.length) m.empty = 0; else m.empty++;
+        if (m.empty > 6) return finishMic();
+        // إعادة التشغيل بعد لحظة: كروم على أندرويد مش بيحب يبدأ في نفس اللحظة
+        setTimeout(() => { if (mic === m) session(); }, 250);
         return;
       }
-      finish();
+      finishMic();
     };
-    try { r.start(); } catch (e) { error = e.name || "start"; silenceDone = true; finish(); return; }
-    arm(MIC_SILENCE - (Date.now() - lastAt));
+    try { r.start(); } catch (e) { m.error = e.name || "start"; finishMic(); return; }
+    arm(MIC_SILENCE);
   }
 
   reset();
   show(`${T.listen} (${langName(from, ui)})`);
   $("mic").style.color = "blue";
-  start();
-};
+  micButton(true, 0);
+  tickTimer = setInterval(() => {
+    if (mic !== m) return;
+    const sec = Math.round((Date.now() - m.startedAt) / 1000);
+    micButton(true, sec);
+    if (sec * 1000 >= MIC_MAX) stopMic();   // وقت أقصى: يقفل ويكتب
+  }, 1000);
+  session();
+}
+
+$("mic").onclick = () => { mic ? stopMic() : startMic(); };
+$("micStop").onclick = () => stopMic();
   </script>
 <script>
 // عشان الترجمة اللي اتخزنت تفتح من غير نت
@@ -1081,8 +1116,7 @@ if ("serviceWorker" in navigator) {
     })]);
   }
 
-  functi
-     function ready() {
+  function ready() {
     var f = window.firebase;
     if (!f || typeof f.initializeApp !== "function" || !f.firestore || !f.auth) throw new Error("sdk");
     if (!f.apps.length) f.initializeApp(window.FIREBASE_CONFIG);
@@ -1244,10 +1278,13 @@ if ("serviceWorker" in navigator) {
     lock();
   }
 
+  var bootTries = 0;
   function boot() {
     try { ready(); } catch (e) {
-      // Firebase نفسه مش شغال: لو فيه حساب متخزن التطبيق يفتح عادي، ولو مفيش تظهر شاشة فيها لينك الإدارة
-      if (me()) showApp(); else showCrash();
+      // Firebase لسه ماجاش (نت بطيء أو الريفريش): لو فيه حساب متخزن التطبيق يفتح عادي
+      if (me()) { showApp(); return; }
+      if (bootTries++ < 3) { setTimeout(boot, 1500); return; }   // بنحاول تاني بدل شاشة العطل
+      showGate("⚠️ You need internet the first time, to open the app");
       return;
     }
     auth.onAuthStateChanged(function (user) {

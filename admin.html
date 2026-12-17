@@ -59,6 +59,10 @@ button:disabled{opacity:.55}
 .top h2{margin:0}
 .top #whoami{font-size:12px;opacity:.6;direction:ltr;word-break:break-all;text-align:left;flex:1}
 .top #signOut{font-size:13px;padding:8px 12px;background:#17142e;border:1px solid #5a45b8}
+#msgsBtn{position:relative;font-size:18px;line-height:1;padding:8px 11px;background:#17142e;border:1px solid #5a45b8}
+#msgsBadge{position:absolute;top:-7px;left:-7px;min-width:18px;height:18px;line-height:18px;padding:0 4px;border-radius:9px;background:#ff2db5;color:#fff;font-size:11px;font-weight:bold;font-family:Arial}
+#msgsList{max-width:520px;margin:0 auto}
+.card .rep{font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word;margin:8px 0;padding:9px;background:#0f0d24;border:1px solid #3a2f70;border-radius:8px;text-align:right}
 footer{font-size:12px;opacity:.55;margin:30px auto 10px}
 </style>
 </head>
@@ -73,10 +77,19 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
   <button id="loginBtn">دخول</button>
 </div>
 
+  <div class="screen" id="msgs" hidden>
+    <h2>الرسائل</h2>
+    <p class="hint" id="msgsHint">كل الرسائل الجديدة من الأحدث للأقدم. لما تخلص مشكلة دوس «تم» وهتتشال من هنا.</p>
+    <p class="status" id="msgsMsg"></p>
+    <div id="msgsList"></div>
+    <button id="msgsBack">رجوع</button>
+  </div>
+
 <div id="panel" class="wrap" hidden>
   <div class="top">
     <h2>لوحة الإدارة</h2>
     <span id="whoami"></span>
+    <button id="msgsBtn">📩<span id="msgsBadge" hidden>0</span></button>
     <button id="signOut">خروج</button>
   </div>
 
@@ -112,7 +125,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
    ====================================================================== */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var users = [], codes = [], legacy = [], db = null, auth = null, adminUid = "";
+  var users = [], codes = [], legacy = [], reports = [], db = null, auth = null, adminUid = "";
   var keepLoginMessage = false;
 
   function msg(m) { $("msg").textContent = m || ""; }
@@ -159,6 +172,14 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
     var x = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
     var y = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
     return y - x;
+  }
+
+  function whenFull(v) {
+    try {
+      var d = v && v.toDate ? v.toDate() : (v ? new Date(v) : null);
+      if (!d || isNaN(d.getTime())) return "";
+      return d.toLocaleString("ar-EG", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return ""; }
   }
 
   // ===== الدخول =====
@@ -209,7 +230,8 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
   async function signOut() {
     keepLoginMessage = false;
     try { await auth.signOut(); } catch (e) {}
-    users = []; codes = []; legacy = [];
+    users = []; codes = []; legacy = []; reports = [];
+    $("msgs").hidden = true;
     showLogin("");
   }
 
@@ -335,6 +357,59 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
     });
   }
 
+  // ===== الرسائل =====
+  function mmsg(m) { $("msgsMsg").textContent = m || ""; }
+
+  function newReports() {
+    return reports.filter(function (r) { return r.status === "new"; });
+  }
+
+  function renderBadge() {
+    var n = newReports().length, b = $("msgsBadge");
+    b.textContent = n;
+    b.hidden = !n;
+  }
+
+  function renderMsgs() {
+    var box = $("msgsList");
+    box.replaceChildren();
+    var list = newReports().slice().sort(byDate);
+    if (!list.length) { box.append(el("p", "hint", "مفيش رسائل جديدة.")); return; }
+    list.forEach(function (r) {
+      var card = el("div", "card");
+      card.append(el("div", "nm", r.name || "(من غير اسم)"));
+      card.append(el("div", "row", "📱 " + (r.phone || "")));
+      card.append(el("div", "rep", r.message || ""));
+      card.append(el("div", "row", "🕒 " + whenFull(r.createdAt)));
+      var b = el("button", "", "✅ تم");
+      b.onclick = function () { if (b.disabled) return; b.disabled = true; markDone(r, b); };
+      card.append(b);
+      box.append(card);
+    });
+  }
+
+  async function markDone(r, b) {
+    mmsg("");
+    try {
+      var d = ready();
+      await withTimeout(d.collection("reports").doc(r.id).update({ status: "done" }), 15000);
+      reports = reports.map(function (x) { return x.id === r.id ? Object.assign({}, x, { status: "done" }) : x; });
+      renderMsgs();
+      renderBadge();
+      mmsg("✅ اتعلّمت «تم»: " + (r.name || "") + " — اتشالت من الجديد");
+    } catch (e) {
+      mmsg("❌ مش عارف يعدّل الرسالة، جرب تاني");
+      b.disabled = false;
+    }
+  }
+
+  function openMsgs() {
+    mmsg("");
+    $("msgs").hidden = false;
+    renderMsgs();
+    load(true);
+  }
+
   async function load(quiet) {
     if (configMissing()) return msg("⚠️ إعدادات فايربيز لسه مش متظبطة (شوف أول الملف)");
     if (!quiet) msg("⏳ بنجيب البيانات...");
@@ -346,6 +421,16 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
       ]), 25000);
       users = res[0].docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data()); });
       codes = res[1].docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data()); });
+      // الرسائل: لو القواعد لسه مش مرفوعة، باقي اللوحة بتكمل عادي
+      try {
+        var rp = await withTimeout(d.collection("reports").get(), 12000);
+        reports = rp.docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data()); });
+      } catch (e) {
+        reports = [];
+        if (/permission-denied/i.test((e && (e.code || e.message)) || "")) {
+          $("msgsHint").textContent = "⚠️ قسم الرسائل محتاج إنك ترفع firestore.rules الجديدة (match /reports).";
+        }
+      }
       // حسابات النسخة القديمة (لو موجودة) — للعرض بس
       try {
         var old = await withTimeout(d.collection("users").get(), 12000);
@@ -354,6 +439,8 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
       renderUsers();
       renderCodes();
       renderLegacy();
+      renderBadge();
+      if (!$("msgs").hidden) renderMsgs();
       if (!quiet) {
         var blocked = users.filter(isBlocked).length;
         msg(users.length + " مستخدم · " + blocked + " موقوف · " + codes.filter(function (c) { return !c.used; }).length + " كود متاح");
@@ -368,6 +455,8 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
     input.addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
   });
   $("signOut").onclick = signOut;
+  $("msgsBtn").onclick = openMsgs;
+  $("msgsBack").onclick = function () { $("msgs").hidden = true; };
   $("genBtn").onclick = generate;
   $("refresh").onclick = function () { load(); };
   $("genOut").onclick = function () {
@@ -412,4 +501,4 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
 })();
 </script>
 </body>
-</html>
+     </html>

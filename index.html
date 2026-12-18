@@ -116,8 +116,18 @@ body.locked #crashBar{display:block!important}
     if (lk) lk.textContent = t.link;
     bar.hidden = false;
   };
+  // الشاشات اللي بتظهر للمستخدم: لو واحدة ظاهرة يبقى التطبيق فتح خلاص
+  function blind() {
+    var s = document.querySelectorAll(".screen");
+    for (var i = 0; i < s.length; i++) if (!s[i].hidden) return false;
+    return true;
+  }
   window.onerror = function () { window.filoCrash(); };
-  addEventListener("unhandledrejection", function () { window.filoCrash(); });
+  // رفض promise لوحده مش معناه إن التطبيق وقع (فايربيز بيرفض حاجات نت عادي) —
+  // بنعرض البانر بس لو الشاشة فضلت فاضية بعد لحظة
+  addEventListener("unhandledrejection", function () {
+    setTimeout(function () { if (blind()) window.filoCrash(); }, 600);
+  });
   addEventListener("DOMContentLoaded", function () {
     var x = document.getElementById("crashClose");
     if (x) x.onclick = function () { document.getElementById("crashBar").hidden = true; };
@@ -373,12 +383,20 @@ const EGY_PHRASES = [
 ];
 const EGY_WORDS = {
   "عايز":"أريد","عاوز":"أريد","عايزة":"أريد","عاوزة":"أريد","دلوقتي":"الآن","دلوقت":"الآن",
-  "خالص":"تماماً","فين":"أين","ليه":"لماذا","امتى":"متى","إمتى":"متى",
-  "ازاي":"كيف","إزاي":"كيف","عشان":"لأجل","علشان":"لأجل","مفيش":"لا يوجد","كويس":"جيد",
-  "حاجة":"شيء","باظ":"تعطل","باظت":"تعطلت","النهاردة":"اليوم","امبارح":"أمس","بكرة":"غداً"
+  "فين":"أين","ليه":"لماذا","امتى":"متى","إمتى":"متى",
+  "ازاي":"كيف","إزاي":"كيف","عشان":"لأجل","علشان":"لأجل","مفيش":"لا يوجد",
+  "باظ":"تعطل","باظت":"تعطلت","النهاردة":"اليوم","امبارح":"أمس"
 };
-const EGY_RE = /(ازيك|إزيك|عايز|عاوز|عايزة|عاوزة|أوي|اوي|خالص|كده|كدا|دلوقتي|دلوقت|فين|ليه|امتى|إمتى|ازاي|إزاي|عشان|علشان|بتاع|بتاعت|باظ|باظت|النهاردة|امبارح|يلا|معلش|لسه|برضو|شوية|استنى|مفيش|بجد|طيب|ولا يهمك|كان نفسي|وحشتني)/;
-function egyFix(text){ let s = text; for (const [re, to] of EGY_PHRASES) s = s.replace(re, to); return s.replace(/[\u0621-\u0652]+/g, w => EGY_WORDS[w] || w); }
+// علامات العامية: بتقول لنا إن النص عامية وبس — مش بتغيّر الكلام لوحدها
+// (شيلنا من التغيير: خالص = pure/net في الفصحى، كويس، حاجة، بكرة)
+const EGY_RE = /((عامل|عاملة)\s+[اإ]يه|اخبارك|أخبارك|[اإ]يه\s+الاخبار|[اإ]زيك|ازيك|ولا\s+يهمك|كان\s+نفسي|الدنيا\s+(حر|زحمة)|حر\s+(النهاردة|اليوم)|(خدت|ركبت)\s+العربية|عايز|عاوز|عايزة|عاوزة|أوي|اوي|خالص|كويس|كده|كدا|دلوقتي|دلوقت|فين|ليه|امتى|إمتى|ازاي|إزاي|عشان|علشان|بتاع|بتاعت|باظ|باظت|النهاردة|امبارح|يلا|معلش|لسه|برضو|شوية|استنى|مفيش|بجد|طيب|وحشتني|حاجة|بكرة)/;
+function egyFix(text){
+  // فصحى أو نص مفيهوش أي علامة عامية؟ منلمسوش خالص
+  if (!EGY_RE.test(text)) return text;
+  let s = text;
+  for (const [re, to] of EGY_PHRASES) s = s.replace(re, to);
+  return s.replace(/[\u0621-\u0652]+/g, w => EGY_WORDS[w] || w);
+}
 
 
 const $ = id => document.getElementById(id);
@@ -399,7 +417,49 @@ function langName(code, locale) {
   return n ? n[1] : code;
 }
 
-async function translate(text, from, to, signal) {
+// ===== الكلام اللي جوجل بيترجمه حرفياً: أمثال وتعبيرات وأسماء =====
+const IDIOMS = /(break a leg|call it a day|under the weather|piece of cake|hit the (sack|hay)|spill the beans|once in a blue moon|bite the bullet|costs? an arm and a leg|let the cat out of the bag|on the fence|pull(ing)? (someone|somebody)'?s leg|ring a bell|cut(ting)? corners|the ball is in your court|beat around the bush|a blessing in disguise|burn the midnight oil|kill two birds|speak of the devil|the last straw|out of the blue|in hot water|get the hang of|no pain,? no gain|actions speak louder than words|better late than never|easier said than done|on the same page|take it with a grain of salt|miss the boat|jump the gun|sit on the fence|throw in the towel|go the extra mile|break the ice|add fuel to the fire|read between the lines|face the music|hit the nail on the head|long time no see|so far so good|fingers crossed|kick(ed|s)? the bucket|the elephant in the room|bite off more than|cut to the chase|break the bank|go dutch|a storm in a teacup|in the same boat|hit the road|get cold feet|butterflies in (my|his|her|your) stomach|kill time|cost a fortune|pull yourself together|on the ball|a piece of cake)/i;
+const AMTHAL = /(يد واحدة متسقفش|الصبر مفتاح الفرج|الطيور على أشكالها تقع|اللي استحوا ماتوا|الجمل ما يشوفش سنامه|كتر الخناق|القرد في عين أمه غزال|القرش الأبيض|امشي عدل يحتار عدوك فيك|اللي على راسه بطحه|عصفور في اليد|طب الجرة على تمها|خد الأصيل|الشاطرة تغزل|يا واخد القرد على ماله|ابن الوز عوام|الحلو ما يكملش|باب النجار مخلع|الغريق يتعلق بقشة|ضربني وبكى|جه يكحلها عماها|اللي يسمع من وره)/;
+const HARD_WORDS = /(لسه|بجد|معلش|طيب|برضو|استنى)/;
+
+// نص صعب؟ (مثل / أمثال / أسماء / عامية مالهاش مقابل حرفي)
+function hardText(text, from) {
+  const t = String(text).trim();
+  if (!t) return false;
+  if (from !== "ar") {
+    if (IDIOMS.test(t)) return true;
+    const w = t.split(/\s+/);
+    if (w.length <= 10 && w.filter(x => /^[A-Z][a-z'\u2019-]{1,}$/.test(x)).length >= 2) return true;  // أسماء: Filimon Wagdy
+    return false;
+  }
+  if (AMTHAL.test(t) || HARD_WORDS.test(t)) return true;
+  const w = t.split(/\s+/);
+  if (w.length <= 6 && /[\u0621-\u0652]/.test(t) && /[A-Za-z]{3,}/.test(t)) return true;               // عربي فيه اسم لاتيني
+  return false;
+}
+
+function textPrompt(from, to) {
+  const t = (NAMES[to] && NAMES[to][1]) || to, f = (NAMES[from] && NAMES[from][1]) || from;
+  return [
+    "You translate one short text from " + f + " to " + t + " for a phone translator app.",
+    "Translate what it really means, the way a native " + t + " speaker says it: idioms, proverbs, slang and figures of speech by their meaning, never word by word.",
+    "If the text has a person name, a brand or a place name, write it the way a native " + t + " speaker writes it (transliterate it) and never translate a name word by word.",
+    "If the text is misspelled, work out the intended words and translate those.",
+    "Keep the speaker exactly as the source says: if it is first person (I), keep first person; never turn I into he or they.",
+    (to === "ar" ? "Write Modern Standard Arabic (فصحى) that reads naturally, not a dialect; for an idiom you may use the well-known Arabic equivalent idiom. If the source itself is Egyptian colloquial, keep it colloquial." : "Keep the same register as the source."),
+    "If it is already in " + t + ", repeat it unchanged.",
+    "Reply with JSON only, exactly: {\"t\":\"...\"}"
+  ].join("\n");
+}
+
+// مسار Gemini للنص: مهلة قصيرة (٥ ثواني) — لو اتأخر أو وقع، الترجمة العادية بتكمّل
+async function gemText(text, from, to, signal) {
+  const obj = await gemCall(GEM_MODELS[0], [{text: textPrompt(from, to) + "\n\nText: " + text}], 6500, signal);
+  const out = obj && (obj.t || obj.translation || obj.text);
+  return out ? String(out).trim() : "";
+}
+
+async function translate(text, from, to, signal, fast) {
   const key = "filoMem:" + from + ":" + to + ":" + text;
   const saved = read(key, null);
   const stop = new AbortController();
@@ -409,6 +469,15 @@ async function translate(text, from, to, signal) {
   const q = from === "ar" ? egyFix(text) : text;
   try {
     if (!navigator.onLine) throw new Error("offline");
+    // الحالات الصعبة بس (مثل وأسماء) بتروح Gemini الأول، والباقي جوجل على طول (أسرع)
+    if (!fast && from !== to && !gemDead && hardText(text, from)) {
+      try {
+        const g = await gemText(text, from, to, signal);
+        if (g) { write(key, {t: g}); return {text: g}; }
+      } catch (e) {
+        if (e && (e.code === 401 || e.code === 403)) gemDead = true;   // مرفوض: منحاولش تاني
+      }
+    }
     const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(q)}`, {signal: stop.signal});
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
@@ -668,7 +737,7 @@ function turn(img, degrees) {
   x.drawImage(img, -w / 2, -h / 2, w, h);
   return c;
 }
-// جزء 2 من 3
+     // جزء 2 من 3
 // نسخة معكوسة: بتفرق جداً في قراءة الكلام الأبيض على خلفية غامقة (زي سكرين شوت التطبيق)
 function invert(src) {
   const c = document.createElement("canvas");
@@ -682,7 +751,9 @@ function invert(src) {
 }
 
 // ===== محرك قراءة سحابي (OCR.space) كبديل أقوى =====
-const CLOUD_LANG = {ar:"ara", en:"eng", fr:"fre", es:"spa", de:"ger", it:"ita", pt:"por", ru:"rus", nl:"dut", pl:"pol", tr:"tur", cs:"cze", sv:"swe", da:"dan", fi:"fin", el:"gre", hu:"hun", ro:"rum", sl:"slv", hr:"hrv", bg:"bul", ko:"kor", ja:"jpn", zh:"chs", chs:"chs", cht:"cht"};
+// ar:"eng" مقصودة: OCR.space بيرفض "ara" (E201) على المفتاح بتاعنا،
+// و"eng" بيقرا العربي صح — فبنبعت eng على طول بدل ما نضيّع نداء فاضي كل صورة عربية
+const CLOUD_LANG = {ar:"eng", en:"eng", fr:"fre", es:"spa", de:"ger", it:"ita", pt:"por", ru:"rus", nl:"dut", pl:"pol", tr:"tur", cs:"cze", sv:"swe", da:"dan", fi:"fin", el:"gre", hu:"hun", ro:"rum", sl:"slv", hr:"hrv", bg:"bul", ko:"kor", ja:"jpn", zh:"chs", chs:"chs", cht:"cht"};
 
 const FILO_TOKEN = "fl-c500346f1077d536b225b8e32cebd023";   // توكن البروكسي بتاعنا (مفيش أي مفتاح حقيقي في الصفحة)
 
@@ -805,7 +876,7 @@ async function translateAll(rows, from, to, token) {
     const res = await Promise.all(part.map(p => {
       const key = p.text;
       if (!cache.has(key)) {
-        cache.set(key, translate(p.text, from, to, signal).then(r => (r && r.text) || "").catch(() => ""));
+        cache.set(key, translate(p.text, from, to, signal, true).then(r => (r && r.text) || "").catch(() => ""));
       }
       return cache.get(key);
     }));
@@ -1023,6 +1094,8 @@ function gemPrompt(from, to) {
     "STEP 1 - Understand the page first. Look at the whole image before writing anything: what is it (a grammar table, a poster, a menu, a sign, an article, an app screen), what is its subject, and how do the lines relate to each other. A table has columns that each keep one role; a sentence may continue on the next line.",
     "STEP 2 - Transcribe every text line exactly as written, in reading order (top to bottom, and inside a line " + (rtl ? "right to left" : "left to right") + ").",
     "STEP 3 - Translate using that understanding, so a word gets the meaning that fits this page and the same column keeps a consistent form. Write natural, idiomatic " + t + " as a native speaker writes it - never word by word, never a literal calque. If the page is a grammar table of verb forms, translate each cell as the verb form it represents (base form, past simple, past participle), not as an adjective.",
+    "If a line is an idiom, a proverb, slang or a figure of speech, translate what it means in " + t + ", not the words of it.",
+    "If a line has a person name, a brand or a place name, write it the way a native " + t + " speaker writes it (transliterate it); never translate a name word by word.",
     "Give one clean translation per line: no alternatives, no slashes, no notes in brackets.",
     "If a line is already written in " + t + ", repeat it unchanged.",
     "Keep phone numbers, dates, times, prices and codes exactly as written; never change or reorder digits.",
@@ -1068,7 +1141,8 @@ function readJson(txt) {
 
 // بلوكات Gemini → نفس شكل الصفوف اللي بنرسم بيها (إحداثيات الصورة الحقيقية)
 function gemRows(obj, src) {
-  const list = (obj && Array.isArray(obj.lines)) ? obj.lines : [];
+  // ساعات بيرجع المصفوفة على طول من غير {lines:[...]} — منرميش الصفحة كلها بسبب كده
+  const list = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.lines)) ? obj.lines : [];
   const rows = [];
   for (const l of list) {
     const text = String((l && l.text) || "").trim();
@@ -1096,9 +1170,11 @@ function gemRows(obj, src) {
   return rows;
 }
 
-async function gemCall(model, parts) {
+async function gemCall(model, parts, ms, outer) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20000);        // مش بنستنى أكتر من ٢٠ ثانية
+  const timer = setTimeout(() => ctl.abort(), ms || 20000);   // مش بنستنى أكتر من ٢٠ ثانية (أو المهلة اللي تتبعت)
+  const stop = () => ctl.abort();
+  if (outer) { if (outer.aborted) { clearTimeout(timer); throw new Error("abort"); } outer.addEventListener("abort", stop, {once: true}); }
   try {
     const tok = await authToken();                              // توكن المستخدم: مفيش طلب من غير حساب
     const res = await fetch(GEM_URL + "/v1beta/models/" + model + ":generateContent?model=" + encodeURIComponent(model), {
@@ -1112,7 +1188,7 @@ async function gemCall(model, parts) {
     const c = ((d.candidates || [])[0] || {}).content;
     const txt = (c && c.parts && c.parts[0] && c.parts[0].text) || "";
     return readJson(txt);
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); if (outer) outer.removeEventListener("abort", stop); }
 }
 
 // بيرجع {rows:[{text, tr, x0,y0,x1,y1, hasBox}], src} أو null لو فشل
@@ -1460,7 +1536,7 @@ if ("serviceWorker" in navigator) {
 
   function configMissing() {
     var c = window.FIREBASE_CONFIG || {};
-       // جزء 3 من 3
+              // جزء 3 من 3
     return !c.apiKey || !c.projectId || /PASTE_|PUT_|YOUR_/i.test(String(c.apiKey) + String(c.projectId));
   }
 

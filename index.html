@@ -686,6 +686,14 @@ const CLOUD_LANG = {ar:"ara", en:"eng", fr:"fre", es:"spa", de:"ger", it:"ita", 
 
 const FILO_TOKEN = "fl-c500346f1077d536b225b8e32cebd023";   // توكن البروكسي بتاعنا (مفيش أي مفتاح حقيقي في الصفحة)
 
+// توكن فايربيز بتاع المستخدم الموقّع دخوله — السيرفر بيرفض أي طلب من غيره
+async function authToken() {
+  const f = window.firebase;
+  const u = f && f.auth && f.auth().currentUser;
+  if (!u) { const e = new Error("nologin"); e.code = 401; throw e; }
+  return await u.getIdToken();
+}
+
 // كلام الـOCR السحابي → نفس شكل البلوكات اللي بنرسمها
 function blocksFromCloud(lines, rtl) {
   const out = [];
@@ -734,7 +742,7 @@ async function cloudRead(img, from, token) {
     body.set("language", lang);
     const res = await fetch(GEM_URL + "/ocr", {
       method: "POST",
-      headers: {"x-filo-key": FILO_TOKEN},
+      headers: {"x-filo-key": FILO_TOKEN, "Authorization": "Bearer " + await authToken()},
       body, signal: ctl.signal
     });
     if (!res.ok) throw new Error("http " + res.status);
@@ -1092,9 +1100,10 @@ async function gemCall(model, parts) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 20000);        // مش بنستنى أكتر من ٢٠ ثانية
   try {
+    const tok = await authToken();                              // توكن المستخدم: مفيش طلب من غير حساب
     const res = await fetch(GEM_URL + "/v1beta/models/" + model + ":generateContent?model=" + encodeURIComponent(model), {
       method: "POST",
-      headers: {"content-type": "application/json", "x-filo-key": FILO_TOKEN},
+      headers: {"content-type": "application/json", "x-filo-key": FILO_TOKEN, "Authorization": "Bearer " + tok},
       body: JSON.stringify({contents: [{parts}], generationConfig: {responseMimeType: "application/json"}}),
       signal: ctl.signal
     });
@@ -1451,6 +1460,7 @@ if ("serviceWorker" in navigator) {
 
   function configMissing() {
     var c = window.FIREBASE_CONFIG || {};
+       // جزء 3 من 3
     return !c.apiKey || !c.projectId || /PASTE_|PUT_|YOUR_/i.test(String(c.apiKey) + String(c.projectId));
   }
 
@@ -1465,7 +1475,6 @@ if ("serviceWorker" in navigator) {
     if (!f || typeof f.initializeApp !== "function" || !f.firestore || !f.auth) throw new Error("sdk");
     if (!f.apps.length) f.initializeApp(window.FIREBASE_CONFIG);
     if (!db) db = f.firestore();
-     // جزء 3 من 3
     if (!auth) auth = f.auth();
     return db;
   }

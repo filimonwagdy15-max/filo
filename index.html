@@ -992,9 +992,10 @@ function renderCam() {
 }
 
 // ===== Gemini مباشرة (أول محرك: بيقرا الصورة ويترجمها في سياقها) =====
-const GEM_KEY = "AQ.Ab8RN6Is_MTYunl0KZwalCGYeZo_yyGkPhYeg6kMx96ORrZB1g";   // مفتاح Gemini من AI Studio (جوه الكود عمدًا)
-const GEM_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.6-flash"];          // السريع الأول، والأقوى لو فشل
+const GEM_URL = "https://filo-gemini.filiorobin97.workers.dev";  // البروكسي بتاعنا: المفتاح جوه السيرفر مش في الصفحة
+const GEM_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.6-flash"];          // السريع الأول، والأقوى لو فشل
 let gemOff = 0;      // لو فشل بنبطّله نص ساعة بدل ما نعطّل كل صورة
+let gemDead = false; // المفتاح نفسه مرفوض (401/403): مش بنحاول تاني خالص
 
 function shrinkTo(src, max) {
   const k = Math.min(1, max / Math.max(src.width, src.height));
@@ -1092,13 +1093,13 @@ async function gemCall(model, parts) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 20000);        // مش بنستنى أكتر من ٢٠ ثانية
   try {
-    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + GEM_KEY, {
+    const res = await fetch(GEM_URL + "/v1beta/models/" + model + ":generateContent?model=" + encodeURIComponent(model), {
       method: "POST",
       headers: {"content-type": "application/json"},
       body: JSON.stringify({contents: [{parts}], generationConfig: {responseMimeType: "application/json"}}),
       signal: ctl.signal
     });
-    if (!res.ok) throw new Error("http " + res.status);
+    if (!res.ok) { const err = new Error("http " + res.status); err.code = res.status; throw err; }
     const d = await res.json();
     const c = ((d.candidates || [])[0] || {}).content;
     const txt = (c && c.parts && c.parts[0] && c.parts[0].text) || "";
@@ -1108,7 +1109,7 @@ async function gemCall(model, parts) {
 
 // بيرجع {rows:[{text, tr, x0,y0,x1,y1, hasBox}], src} أو null لو فشل
 async function gemRead(img, from, to, token) {
-  if (Date.now() < gemOff) return null;
+  if (gemDead || Date.now() < gemOff) return null;
   const src = turn(img, 0);
   const small = shrinkTo(src, 1024);
   const data = small.toDataURL("image/jpeg", 0.85).split(",")[1];
@@ -1130,7 +1131,11 @@ async function gemRead(img, from, to, token) {
       } catch (e) { /* المراجعة فشلت؟ بنكمل بالترجمة الأولى */ }
       if (token !== camRun) return null;
       return {rows, src};
-    } catch (e) { if (token !== camRun) return null; await new Promise(r => setTimeout(r, 900)); }
+    } catch (e) {
+      if (token !== camRun) return null;
+      if (e && (e.code === 401 || e.code === 403)) { gemDead = true; return null; }   // المفتاح مرفوض: منحاولش تاني
+      await new Promise(r => setTimeout(r, 1200));                                    // 503/429: محاولة تانية بسرعة
+    }
     }
   }
   return null;
@@ -1462,6 +1467,7 @@ if ("serviceWorker" in navigator) {
     if (!f.apps.length) f.initializeApp(window.FIREBASE_CONFIG);
     if (!db) db = f.firestore();
     if (!auth) auth = f.auth();
+     // جزء 3 من 3
     return db;
   }
 
@@ -1472,7 +1478,6 @@ if ("serviceWorker" in navigator) {
       if (auth && auth.currentUser) return ok(auth.currentUser);
       if (!auth) return ok(null);
       var off = auth.onAuthStateChanged(function (u) { off(); ok(u); });
-  // جزء 3 من 3
       setTimeout(function () { off(); ok(auth.currentUser || null); }, 15000);
     });
   }

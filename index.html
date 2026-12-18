@@ -684,8 +684,7 @@ function invert(src) {
 // ===== محرك قراءة سحابي (OCR.space) كبديل أقوى =====
 const CLOUD_LANG = {ar:"ara", en:"eng", fr:"fre", es:"spa", de:"ger", it:"ita", pt:"por", ru:"rus", nl:"dut", pl:"pol", tr:"tur", cs:"cze", sv:"swe", da:"dan", fi:"fin", el:"gre", hu:"hun", ro:"rum", sl:"slv", hr:"hrv", bg:"bul", ko:"kor", ja:"jpn", zh:"chs", chs:"chs", cht:"cht"};
 
-const OCR_KEY = "K8539144209537988957";   // مفتاح فيلو من OCR.space (جوه الكود عمدًا)
-function ocrKey() { return OCR_KEY; }
+const FILO_TOKEN = "fl-c500346f1077d536b225b8e32cebd023";   // توكن البروكسي بتاعنا (مفيش أي مفتاح حقيقي في الصفحة)
 
 // كلام الـOCR السحابي → نفس شكل البلوكات اللي بنرسمها
 function blocksFromCloud(lines, rtl) {
@@ -733,9 +732,9 @@ async function cloudRead(img, from, token) {
   if (camCtrl) camCtrl.signal.addEventListener("abort", onAbort, {once: true});
   const ask = async lang => {
     body.set("language", lang);
-    const res = await fetch("https://api.ocr.space/parse/image", {
+    const res = await fetch(GEM_URL + "/ocr", {
       method: "POST",
-      headers: {"apikey": ocrKey()},
+      headers: {"x-filo-key": FILO_TOKEN},
       body, signal: ctl.signal
     });
     if (!res.ok) throw new Error("http " + res.status);
@@ -1095,7 +1094,7 @@ async function gemCall(model, parts) {
   try {
     const res = await fetch(GEM_URL + "/v1beta/models/" + model + ":generateContent?model=" + encodeURIComponent(model), {
       method: "POST",
-      headers: {"content-type": "application/json"},
+      headers: {"content-type": "application/json", "x-filo-key": FILO_TOKEN},
       body: JSON.stringify({contents: [{parts}], generationConfig: {responseMimeType: "application/json"}}),
       signal: ctl.signal
     });
@@ -1466,8 +1465,8 @@ if ("serviceWorker" in navigator) {
     if (!f || typeof f.initializeApp !== "function" || !f.firestore || !f.auth) throw new Error("sdk");
     if (!f.apps.length) f.initializeApp(window.FIREBASE_CONFIG);
     if (!db) db = f.firestore();
-    if (!auth) auth = f.auth();
      // جزء 3 من 3
+    if (!auth) auth = f.auth();
     return db;
   }
 

@@ -145,7 +145,12 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
     var n = users.length > 0 ? users.length : (Number(quota.members) > 0 ? Number(quota.members) : 1);
     return Math.max(1, Math.floor(daily / Math.max(1, n)));
   }
-  function todayKey() { return new Date().toISOString().slice(0, 10); }
+  // نفس يوم الحصة اللي في الـWorker: 00:00 بتوقيت المحيط الهادي (10:00 القاهرة)
+  function todayKey() {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (e) { return new Date(Date.now() - 8 * 3600000).toISOString().slice(0, 10); }
+  }
   function usedToday(uid) {
     var u = usage[uid];
     if (!u || u.day !== todayKey()) return 0;
@@ -310,7 +315,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
       msg("❌ مش عارف يطلع كود جديد، جرب تاني");
     } catch (e) {
       msg(e && e.message === "sdk" ? "❌ محتاج نت عشان يشتغل" : e && e.message === "timeout" ? "❌ السيرفر مش بيرد، جرب تاني" : "❌ حصلت مشكلة في إنتاج الكود، اتأكد من النت");
-    } finally {
+             } finally {
       $("genBtn").disabled = false;
     }
   }
@@ -320,7 +325,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
 
   async function toggle(u) {
     var next = isBlocked(u) ? "active" : "blocked";
-           try {
+    try {
       var d = ready();
       await withTimeout(d.collection("members").doc(u.id).update({ status: next, blocked: next === "blocked" }), 15000);
       msg(next === "blocked" ? "🚫 اتوقف: " + (u.name || "") + " — التطبيق بتاعه هيقفل أول ما يفتحه" : "✅ اتفتح: " + (u.name || ""));

@@ -1,4 +1,3 @@
-<!-- جزء 1 من 3 -->
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -265,8 +264,8 @@ body.locked #crashBar{display:block!important}
 const CODES = "ar en fr es de zh-CN ru ja ko pt it tr hi sv nl pl el th vi id uk ro hu cs da fi no he fa ms tl ur bn ta te mr gu pa kn ml ne si ka am xh zu af sq hy az eu be bs bg ca hr et gl ha is ig ga jw kk km lo la lv lt mk mg mn my sd sr st sw tg tt ug uz cy yo sk sl so su yi haw ht hmn ku".split(" ");
 const OCR = Object.fromEntries("ar:ara en:eng fr:fra es:spa de:deu zh-CN:chi_sim ru:rus ja:jpn ko:kor pt:por it:ita tr:tur hi:hin sv:swe nl:nld pl:pol el:ell th:tha vi:vie id:ind uk:ukr ro:ron hu:hun cs:ces da:dan fi:fin no:nor he:heb fa:fas ms:msa tl:tgl ur:urd bn:ben ta:tam te:tel mr:mar gu:guj pa:pan kn:kan ml:mal ne:nep si:sin ka:kat am:amh af:afr sq:sqi hy:hye az:aze eu:eus be:bel bs:bos bg:bul ca:cat hr:hrv et:est gl:glg is:isl ga:gle jw:jav kk:kaz km:khm lo:lao la:lat lv:lav lt:lit mk:mkd mn:mon my:mya sd:snd sr:srp sw:swa tg:tgk tt:tat ug:uig uz:uzb cy:cym yo:yor sk:slk sl:slv su:sun yi:yid ht:hat ku:kmr".split(" ").map(p => p.split(":")));
 const RTL = ["ar","fa","he","ur","sd","ug","yi"];
-const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",stopRec:"⏹ إيقاف",ocrOn:"☁️ قراءة سحابية",ocrOff:"💻 قراءة محلية",cancel:"✕ إلغاء",again:"🔄 إعادة ترجمة",camText:"📄 نص الترجمة",camOnImage:"🖼 على الصورة",gem:"✨ Gemini",dl:"⬇️ نزّل الصورة",canceled:"✕ اتلغى",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
-const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",stopRec:"⏹ Stop",ocrOn:"☁️ Cloud reading",ocrOff:"💻 Local reading",cancel:"✕ Cancel",again:"🔄 Translate again",camText:"📄 Translation text",camOnImage:"🖼 On the image",dl:"⬇️ Download image",canceled:"✕ Canceled",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
+const AR = {speak:"🎤 الترجمة بالكلام",camera:"📷 الترجمة بالكاميرا",choose:"اختر لغتك",search:"🔍 ابحث عن لغة",say:"نطق الترجمة",slow:"🐢 نطق بطيء",wait:"ستظهر الترجمة هنا...",from:"من",to:"إلى",translate:"ترجم",copy:"📋 نسخ",copied:"✅ تم النسخ",save:"⭐ احفظ",saved:"✅ اتحفظ",words:"📚 كلماتي",empty:"لسه مفيش كلمات",del:"مسح",shoot:"📸 صوّر",gallery:"🖼️ من المعرض",type:"اكتب الكلمة أو اضغط المايك",work:"⏳ جاري العمل...",done:"✅ تم",listen:"🎤 اتكلم...",error:"❌ حصل خطأ، اتأكد من النت وجرب تاني",micError:"❌ المايك ماشتغلش",noText:"❌ مفيش كلام واضح في الصورة",first:"ترجم الأول",help:"❓ مساعدة",helpTitle:"مساعدة",helpType:"اكتب الكلام، اختار اللغة، واضغط «ترجم».",helpSpeak:"أو اضغط المايك واتكلم، أو صوّر الكلام بالكاميرا.",helpLangs:"٩٢ لغة",helpEgy:"بيفهم العامية المصرية",helpVoice:"نطق عادي ونطق بطيء",helpCopy:"نسخ الترجمة بضغطة",helpWords:"حفظ الكلمات في «كلماتي»",helpOffline:"بيشتغل من غير نت للكلام اللي اتترجم قبل كده",helpSave:"عشان الكلمة تظهر في «كلماتي» لازم تضغط «احفظ».",helpRefresh:"لو الصفحة وقفت، اسحب من فوق لتحت لتحديثها.",contact:"💬 تواصل مع الإدارة",contactLine:"كلم الإدارة لحل مشكلتك",errHelp:"لو المشكلة كملت، كلم الإدارة",report:"🚩 بلّغ عن مشكلة",reportTitle:"بلّغ عن مشكلة",reportHint:"اكتب المشكلة اللي حصلتلك، وهنشوفها على طول.",reportPlaceholder:"اكتب المشكلة هنا...",reportSend:"إرسال",reportThanks:"✅ شكراً، وصلتنا مشكلتك",reportError:"❌ مش عارف يبعت، اتأكد من النت وجرب تاني",reportEmpty:"اكتب المشكلة الأول",reportNeedReg:"لازم تكون مسجل عشان تبعت مشكلة",stopRec:"⏹ إيقاف",ocrOn:"☁️ قراءة سحابية",ocrOff:"💻 قراءة محلية",quotaOut:"خلصت حصتك من الصور النهاردة، بنترجم بالقراءة السحابية",cancel:"✕ إلغاء",again:"🔄 إعادة ترجمة",camText:"📄 نص الترجمة",camOnImage:"🖼 على الصورة",gem:"✨ Gemini",dl:"⬇️ نزّل الصورة",canceled:"✕ اتلغى",crashBar:"⚠️ حصلت مشكلة، كلم الإدارة",crashLink:"كلم الإدارة على واتساب",crashScreen:"التطبيق مش قادر يفتح دلوقتي. كلم الإدارة."};
+const EN = {speak:"🎤 Translate by speak",camera:"📷 Translate by camera",choose:"Choose your language",search:"🔍 Search languages",say:"Speak translation",slow:"🐢 Speak slowly",wait:"The translation will appear here...",from:"From",to:"To",translate:"Translate",copy:"📋 Copy",copied:"✅ Copied",save:"⭐ Save",saved:"✅ Saved",words:"📚 My words",empty:"No words yet",del:"Delete",shoot:"📸 Take a photo",gallery:"🖼️ From gallery",type:"Type or tap the microphone",work:"⏳ Working...",done:"✅ Done",listen:"🎤 Speak...",error:"❌ Something went wrong. Check your internet and try again",micError:"❌ The microphone did not work",noText:"❌ No clear text in the image",first:"Translate first",help:"❓ Help",helpTitle:"Help",helpType:"Type the text, pick the language, then tap Translate.",helpSpeak:"Or tap the mic and speak, or photograph the text with the camera.",helpLangs:"92 languages",helpEgy:"Understands Egyptian colloquial",helpVoice:"Normal and slow speaking",helpCopy:"Copy the translation in one tap",helpWords:"Save words into My words",helpOffline:"Works without internet for text you translated before",helpSave:"Tap Save for a word to appear in My words.",helpRefresh:"If the page stops, pull down from the top to refresh it.",contact:"💬 Contact the admin",contactLine:"Message the admin to fix your problem",errHelp:"If the problem continues, message the admin",report:"🚩 Report a problem",reportTitle:"Report a problem",reportHint:"Tell us what happened and we will look at it right away.",reportPlaceholder:"Write the problem here...",reportSend:"Send",reportThanks:"✅ Thanks, we got your report",reportError:"❌ Could not send. Check your internet and try again",reportEmpty:"Write the problem first",reportNeedReg:"You need to be registered to send a report",stopRec:"⏹ Stop",ocrOn:"☁️ Cloud reading",ocrOff:"💻 Local reading",quotaOut:"Your image quota is used up today, using cloud reading",cancel:"✕ Cancel",again:"🔄 Translate again",camText:"📄 Translation text",camOnImage:"🖼 On the image",dl:"⬇️ Download image",canceled:"✕ Canceled",crashBar:"⚠️ Something went wrong, message the admin",crashLink:"Message the admin on WhatsApp",crashScreen:"The app cannot open right now. Message the admin."};
 
 
 // أسماء اللغات جاهزة، عشان مايطلعش كود زي bs أو ha على أي جهاز
@@ -325,7 +324,7 @@ const NAMES = {
 "eu":["الباسكية","Basque"],
 "be":["البيلاروسية","Belarusian"],
 "bs":["البوسنية","Bosnian"],
-"bg":["البلغارية","Bulgarian"],
+     "bg":["البلغارية","Bulgarian"],
 "ca":["الكتالانية","Catalan"],
 "hr":["الكرواتية","Croatian"],
 "et":["الإستونية","Estonian"],
@@ -418,21 +417,237 @@ function langName(code, locale) {
 }
 
 // ===== الكلام اللي جوجل بيترجمه حرفياً: أمثال وتعبيرات وأسماء =====
-const IDIOMS = /(break a leg|call it a day|under the weather|piece of cake|hit the (sack|hay)|spill the beans|once in a blue moon|bite the bullet|costs? an arm and a leg|let the cat out of the bag|on the fence|pull(ing)? (someone|somebody)'?s leg|ring a bell|cut(ting)? corners|the ball is in your court|beat around the bush|a blessing in disguise|burn the midnight oil|kill two birds|speak of the devil|the last straw|out of the blue|in hot water|get the hang of|no pain,? no gain|actions speak louder than words|better late than never|easier said than done|on the same page|take it with a grain of salt|miss the boat|jump the gun|sit on the fence|throw in the towel|go the extra mile|break the ice|add fuel to the fire|read between the lines|face the music|hit the nail on the head|long time no see|so far so good|fingers crossed|kick(ed|s)? the bucket|the elephant in the room|bite off more than|cut to the chase|break the bank|go dutch|a storm in a teacup|in the same boat|hit the road|get cold feet|butterflies in (my|his|her|your) stomach|kill time|cost a fortune|pull yourself together|on the ball|a piece of cake)/i;
-const AMTHAL = /(يد واحدة متسقفش|الصبر مفتاح الفرج|الطيور على أشكالها تقع|اللي استحوا ماتوا|الجمل ما يشوفش سنامه|كتر الخناق|القرد في عين أمه غزال|القرش الأبيض|امشي عدل يحتار عدوك فيك|اللي على راسه بطحه|عصفور في اليد|طب الجرة على تمها|خد الأصيل|الشاطرة تغزل|يا واخد القرد على ماله|ابن الوز عوام|الحلو ما يكملش|باب النجار مخلع|الغريق يتعلق بقشة|ضربني وبكى|جه يكحلها عماها|اللي يسمع من وره)/;
+// المطابقة مش على الشكل الحرفي: «burning» و«burn»، و«got» و«get»، و«جاء» و«جه»،
+// و«إزاز» و«قزاز» كلهم لازم يمشوا — عشان كده بنقارن جذور الكلمات مش الحروف.
+const IDIOM_LIST = [
+  "break a leg","call it a day","under the weather","piece of cake","hit the sack","hit the hay",
+  "spill the beans","once in a blue moon","bite the bullet","cost an arm and a leg","costs an arm and a leg",
+  "let the cat out of the bag","on the fence","sit on the fence","pull someone's leg","pull somebody's leg",
+  "ring a bell","cut corners","the ball is in your court","beat around the bush","a blessing in disguise",
+  "burn the midnight oil","kill two birds with one stone","speak of the devil","the last straw","out of the blue",
+  "in hot water","get the hang of","no pain no gain","actions speak louder than words","better late than never",
+  "easier said than done","on the same page","take it with a grain of salt","miss the boat","jump the gun",
+  "throw in the towel","go the extra mile","break the ice","add fuel to the fire","read between the lines",
+  "face the music","hit the nail on the head","long time no see","so far so good","fingers crossed",
+  "kick the bucket","the elephant in the room","bite off more than you can chew","cut to the chase",
+  "break the bank","go dutch","a storm in a teacup","in the same boat","hit the road","get cold feet",
+  "butterflies in my stomach","butterflies in his stomach","butterflies in her stomach","kill time",
+  "cost a fortune","pull yourself together","on the ball","wet behind the ears","barking up the wrong tree",
+  "hit a nerve","not my cup of tea","my cup of tea","figures don't add up","sweep it under the rug",
+  "sweep under the rug","burn the candle at both ends","let sleeping dogs lie","once bitten twice shy",
+  "the early bird catches the worm","back to square one","bite the dust","break the news","call the shots",
+  "cross that bridge when we come to it","make a long story short","down to earth","a drop in the ocean",
+  "every cloud has a silver lining","get out of hand","give someone the cold shoulder",
+  "back to the drawing board","hit the books","in the nick of time","keep an eye on","learn by heart",
+  "look on the bright side","make ends meet","no big deal","off the top of my head","on thin ice",
+  "out of the question","play it by ear","put your foot down","rain cats and dogs","see eye to eye",
+  "sit tight","take it easy","the best of both worlds","under the table","up in the air","when pigs fly",
+  "you can say that again","against the clock","in the dark","over the moon","a slap on the wrist",
+  "pass the buck","rock the boat","the tip of the iceberg","turn a blind eye","walk on eggshells",
+  "white lie","at the end of my rope","beat a dead horse","draw the line","get your act together",
+  "go with the flow","have a blast","in a nutshell","jump on the bandwagon","keep your chin up",
+  "learn the ropes","lose your temper","pull your weight","put all your eggs in one basket",
+  "all your eggs in one basket","save for a rainy day","speak your mind","spill the tea",
+  "the apple of my eye","through thick and thin","tie the knot","time flies","under your nose",
+  "water under the bridge","you can't judge a book by its cover","a picture is worth a thousand words",
+  "practice makes perfect","the pen is mightier than the sword","two heads are better than one",
+  "where there's a will there's a way","all that glitters is not gold","don't count your chickens",
+  "honesty is the best policy","look before you leap","strike while the iron is hot",
+  "the grass is always greener","every dog has its day","first come first served","like father like son",
+  "like mother like daughter","no smoke without fire","too many cooks spoil the broth","you reap what you sow",
+  "a rolling stone gathers no moss","birds of a feather flock together","curiosity killed the cat",
+  "don't bite the hand that feeds you","don't judge a book by its cover","if it ain't broke don't fix it",
+  "it takes two to tango","necessity is the mother of invention","the early bird gets the worm",
+  "there is no place like home","time is money","you only live once"
+];
+
+const AMTHAL_LIST = [
+  "يد واحدة متسقفش","الصبر مفتاح الفرج","الطيور على أشكالها تقع","اللي استحوا ماتوا",
+  "الجمل ما يشوفش سنامه","كتر الخناق يورث البغض","القرد في عين أمه غزال","القرش الأبيض لليوم الأسود",
+  "امشي عدل يحتار عدوك فيك","اللي على راسه بطحه يحسس عليها","عصفور في اليد ولا عشرة على الشجرة",
+  "طب الجرة على تمها تطلع البنت لأمها","خد الأصيل ولو كان حصير","الشاطرة تغزل برجلها",
+  "يا واخد القرد على ماله يروح المال ويفضل القرد على حاله","ابن الوز عوام","الحلو ما يكملش",
+  "باب النجار مخلع","الغريق يتعلق بقشة","ضربني وبكى وسبقني واشتكى","جه يكحلها عماها",
+  "جاء يكحلها عماها","اللي يسمع من وره يتعب","اللي بيته من إزاز ما يحدفش الناس بالطوب",
+  "اللي بيته من قزاز ما يحدفش الناس بالطوب","اللي فات مات","على قد لحافك مد رجليك",
+  "من جد وجد ومن زرع حصد","الجار قبل الدار","خير الكلام ما قل ودل","رجع بخفي حنين",
+  "سبق السيف العذل","الصديق وقت الضيق","كل تأخيرة فيها خيرة","ما حك جلدك مثل ظفرك",
+  "الكلام من فضة والسكوت من دهب","القافلة تسير والكلاب تنبح","اللي ما يعرفك يجهلك",
+  "دارى على شمعتك تقيد","الأقربون أولى بالمعروف","حبل الكذب قصير","جوع كلبك يتبعك",
+  "العرق دساس","زي الأطرش في الزفة","اللي يخاف من العفريت يطلعله","القرد في غياب الأسد بيتسلطن"
+];
+
+// أشكال الماضي الشاذة: got = get، feet = foot، …
+const IRREG = {got:"get",gotten:"get",burnt:"burn",made:"make",took:"take",taken:"take",ran:"run",
+went:"go",gone:"go",came:"come",said:"say",felt:"feel",held:"hold",kept:"keep",lost:"lose",found:"find",
+stuck:"stick",bit:"bite",bitten:"bite",sang:"sing",sung:"sing",drove:"drive",driven:"drive",threw:"throw",
+thrown:"throw",caught:"catch",bought:"buy",brought:"bring",thought:"think",taught:"teach",fought:"fight",
+stood:"stand",understood:"understand",wore:"wear",worn:"wear",tore:"tear",torn:"tear",broke:"break",
+broken:"break",spoke:"speak",spoken:"speak",woke:"wake",woken:"wake",chose:"choose",chosen:"choose",
+froze:"freeze",frozen:"freeze",ate:"eat",eaten:"eat",gave:"give",given:"give",drew:"draw",drawn:"draw",
+flew:"fly",flown:"fly",blew:"blow",blown:"blow",grew:"grow",grown:"grow",knew:"know",known:"know",
+drank:"drink",drunk:"drink",swam:"swim",swum:"swim",began:"begin",begun:"begin",became:"become",
+fell:"fall",fallen:"fall",forgot:"forget",forgotten:"forget",feet:"foot",slept:"sleep",swept:"sweep",
+wept:"weep",dug:"dig",hung:"hang",rode:"ride",risen:"rise",rose:"rise",shone:"shine",shook:"shake",
+shaken:"shake",stole:"steal",stolen:"steal",hid:"hide",hidden:"hide",led:"lead",fled:"flee",bent:"bend",
+lent:"lend",sent:"send",spent:"spend",built:"build",meant:"mean",dealt:"deal",glitter:"glitter",
+moss:"moss",broth:"broth",grease:"grease"};
+
+// جذر الكلمة الإنجليزية: نشيل اللاحقة (burning = burn) ونوحّد الشاذ
+function stem(w) {
+  let s = String(w || "").toLowerCase().replace(/[\u2019']s$/, "").replace(/[^a-z0-9'\u2019]/g, "");
+  if (!s) return "";
+  if (IRREG[s]) return IRREG[s];
+  if (s.length > 4 && /ies$/.test(s)) s = s.slice(0, -3) + "y";
+  else if (s.length > 5 && /ing$/.test(s)) {
+    s = s.slice(0, -3);
+    if (/([b-df-hj-np-tv-z])\1$/.test(s)) s = s.slice(0, -1);
+    else if (s.length > 3 && !/[aeiou]$/.test(s)) s = s + "e";
+  }
+  else if (s.length > 4 && /ied$/.test(s)) s = s.slice(0, -3) + "y";
+  else if (s.length > 4 && /ed$/.test(s)) {
+    s = s.slice(0, -2);
+    if (/([b-df-hj-np-tv-z])\1$/.test(s)) s = s.slice(0, -1);
+  }
+  else if (s.length > 4 && /es$/.test(s)) s = s.slice(0, -2);
+  else if (s.length > 3 && /s$/.test(s) && !/ss$/.test(s)) s = s.slice(0, -1);
+  return IRREG[s] || s;
+}
+
+// توحيد العربي: نشيل التشكيل والهمزات، وى = ي، وة = ه — عشان «جاء» و«جه» يقربوا
+function arNorm(w) {
+  return String(w || "")
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[ؤئء]/g, "");
+}
+
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+// كلمتين متقاربتين؟ (حرف واحد غلط في الكلمة القصيرة، اتنين في الطويلة)
+function near(a, b) {
+  if (a === b) return true;
+  const m = Math.max(a.length, b.length);
+  if (m < 3 || Math.abs(a.length - b.length) > 2) return false;
+  return lev(a, b) <= (m >= 6 ? 2 : 1);
+}
+
+function tokens(text, ar) {
+  return String(text || "").split(/[\s،,.;:!?«»"()\[\]{}<>\/\\|–—-]+/)
+    .filter(Boolean).map(ar ? arNorm : stem).filter(Boolean);
+}
+
+// العبارة موجودة في النص بجذورها؟
+function phraseIn(hay, need) {
+  if (!need.length || need.length > hay.length) return false;
+  for (let i = 0; i + need.length <= hay.length; i++) {
+    let all = true;
+    for (let j = 0; j < need.length; j++) {
+      if (!near(hay[i + j], need[j])) { all = false; break; }
+    }
+    if (all) return true;
+  }
+  return false;
+}
+
+const IDIOM_TOK = IDIOM_LIST.map(p => tokens(p, false));
+const AMTHAL_TOK = AMTHAL_LIST.map(p => tokens(p, true));
+
+function hitList(text, list, ar) {
+  const hay = tokens(text, ar);
+  if (!hay.length) return false;
+  for (let i = 0; i < list.length; i++) {
+    const need = list[i];
+    if (!need.length) continue;
+    if (hay.indexOf(need[0]) < 0 && !hay.some(x => near(x, need[0]))) continue;   // أول كلمة مش موجودة؟ نتخطى بسرعة
+    if (phraseIn(hay, need)) return true;
+  }
+  return false;
+}
+
+// أسماء العيلة اللي لازم تتكتب أسماء: فيلو = Filo، وجدي = Wagdy
+const NAME_HINTS = [
+  ["فيلو", "Filo"], ["ڤيلو", "Filo"], ["فيلوه", "Filo"], ["فيلو", "Filo"],
+  ["وجدي", "Wagdy"], ["وجدى", "Wagdy"], ["فيليمون", "Filimon"], ["مريم", "Mariam"]
+];
+
+function hasName(text) {
+  const t = String(text || "");
+  for (const [ar] of NAME_HINTS) if (t.indexOf(ar) >= 0) return true;
+  return false;
+}
+
+// سطر الأسماء اللي بيتحط في البرومبت (Gemini) عشان مايترجمهاش بمعناها
+function nameHint() {
+  return "Names in this app's family are people's names, never translate their meaning: " +
+    "فيلو / ڤيلو / فيلو = Filo, وجدي / وجدى = Wagdy, فيليمون = Filimon, مريم = Mariam. " +
+    "Write them exactly like that.";
+}
+
+// لو النموذج رجّع الاسم بشكل غلط (Philo/Vilo) بنصلّحه للشكل الصح
+function fixNames(src, out) {
+  const o = String(out || "");
+  if (!o || !/فيلو|ڤيلو/.test(String(src || ""))) return out;
+  return o.replace(/\b(Vilo|Philo|Fillo|Fielo|Fylo|Villo|Filow)\b/g, "Filo");
+}
+
+// ===== الأرقام والتواريخ بتفضل زي ما هي: ١٢/٣/٢٠٢٧ مش 12/03/2027 =====
+const DIGRUN = /[0-9\u0660-\u0669]+(?:[\/\-.،:][0-9\u0660-\u0669]+)*/g;
+
+function digNorm(t) {
+  return String(t)
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .split(/[\/\-.،:]/)
+    .map(x => x.replace(/^0+(?=\d)/, ""))
+    .join("/");
+}
+
+function keepDigits(src, out) {
+  const s = String(src || ""), o = String(out || "");
+  if (!o || !/[0-9\u0660-\u0669]/.test(s)) return out;
+  const a = s.match(DIGRUN) || [];
+  const b = o.match(DIGRUN) || [];
+  if (!a.length || !b.length) return out;
+  const want = new Map();
+  a.forEach(t => { const k = digNorm(t); if (!want.has(k)) want.set(k, t); });
+  let changed = false;
+  const fixed = o.replace(DIGRUN, t => {
+    const w = want.get(digNorm(t));
+    if (w != null && w !== t) { changed = true; return w; }
+    return t;
+  });
+  return changed ? fixed : o;
+}
+
 const HARD_WORDS = /(لسه|بجد|معلش|طيب|برضو|استنى)/;
 
 // نص صعب؟ (مثل / أمثال / أسماء / عامية مالهاش مقابل حرفي)
 function hardText(text, from) {
   const t = String(text).trim();
   if (!t) return false;
+  if (hasName(t)) return true;
   if (from !== "ar") {
-    if (IDIOMS.test(t)) return true;
+    if (hitList(t, IDIOM_TOK, false)) return true;
     const w = t.split(/\s+/);
     if (w.length <= 10 && w.filter(x => /^[A-Z][a-z'\u2019-]{1,}$/.test(x)).length >= 2) return true;  // أسماء: Filimon Wagdy
     return false;
   }
-  if (AMTHAL.test(t) || HARD_WORDS.test(t)) return true;
+  if (hitList(t, AMTHAL_TOK, true) || HARD_WORDS.test(t)) return true;
   const w = t.split(/\s+/);
   if (w.length <= 6 && /[\u0621-\u0652]/.test(t) && /[A-Za-z]{3,}/.test(t)) return true;               // عربي فيه اسم لاتيني
   return false;
@@ -444,6 +659,8 @@ function textPrompt(from, to) {
     "You translate one short text from " + f + " to " + t + " for a phone translator app.",
     "Translate what it really means, the way a native " + t + " speaker says it: idioms, proverbs, slang and figures of speech by their meaning, never word by word.",
     "If the text has a person name, a brand or a place name, write it the way a native " + t + " speaker writes it (transliterate it) and never translate a name word by word.",
+    nameHint(),
+    "Keep every number, date, time, price and phone number exactly as written: never add a leading zero, never reorder digits, and if the source uses Arabic-Indic digits (١٢٣) keep them Arabic-Indic.",
     "If the text is misspelled, work out the intended words and translate those.",
     "Keep the speaker exactly as the source says: if it is first person (I), keep first person; never turn I into he or they.",
     (to === "ar" ? "Write Modern Standard Arabic (فصحى) that reads naturally, not a dialect; for an idiom you may use the well-known Arabic equivalent idiom. If the source itself is Egyptian colloquial, keep it colloquial." : "Keep the same register as the source."),
@@ -456,7 +673,7 @@ function textPrompt(from, to) {
 async function gemText(text, from, to, signal) {
   const obj = await gemCall(GEM_MODELS[0], [{text: textPrompt(from, to) + "\n\nText: " + text}], 6500, signal);
   const out = obj && (obj.t || obj.translation || obj.text);
-  return out ? String(out).trim() : "";
+  return out ? fixNames(text, keepDigits(text, String(out).trim())) : "";
 }
 
 async function translate(text, from, to, signal, fast) {
@@ -481,7 +698,7 @@ async function translate(text, from, to, signal, fast) {
     const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(q)}`, {signal: stop.signal});
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    const out = data[0].map(p => p[0]).join("");
+    const out = fixNames(text, keepDigits(text, data[0].map(p => p[0]).join("")));
     if (out) write(key, {t: out});
     return {text: out};
   } catch (e) {
@@ -501,8 +718,8 @@ function fill() {
   $("camFrom").value = values.camFrom;
 }
 
-async function setUI(code) {
-  let next = code === "ar" ? AR : code === "en" ? EN : read("filoT2_" + code, null);
+async function setUI(code) { 
+       let next = code === "ar" ? AR : code === "en" ? EN : read("filoT2_" + code, null);
   if (next) next = {...EN, ...next};
   if (!next) {
     $("list").textContent = T.work;
@@ -737,8 +954,7 @@ function turn(img, degrees) {
   x.drawImage(img, -w / 2, -h / 2, w, h);
   return c;
 }
-     // جزء 2 من 3
-// نسخة معكوسة: بتفرق جداً في قراءة الكلام الأبيض على خلفية غامقة (زي سكرين شوت التطبيق)
+ // نسخة معكوسة: بتفرق جداً في قراءة الكلام الأبيض على خلفية غامقة (زي سكرين شوت التطبيق)
 function invert(src) {
   const c = document.createElement("canvas");
   c.width = src.width; c.height = src.height;
@@ -868,22 +1084,42 @@ async function readImage(img, lang, token) {
   }
 }
 
+// سطر ورا سطر (مش ٤ مع بعض): gtx بيرفض الطلبات المتزاحمة بـ429
+let gtxCool = 0;
+const pause = ms => new Promise(r => setTimeout(r, ms));
+
+async function lineOnce(text, from, to, signal) {
+  const wait = gtxCool - Date.now();
+  if (wait > 0) await pause(Math.min(wait, 5000));
+  try {
+    const r = await translate(text, from, to, signal, true);
+    return (r && r.text) || "";
+  } catch (e) {
+    if (!/429/.test(String((e && (e.code || e.message)) || ""))) return "";
+    gtxCool = Date.now() + 1500;                 // زحمة؟ نهدي شوية ونحاول مرة واحدة بس
+    await pause(1500);
+    try {
+      const r2 = await translate(text, from, to, signal, true);
+      return (r2 && r2.text) || "";
+    } catch (e2) {
+      if (/429/.test(String((e2 && (e2.code || e2.message)) || ""))) gtxCool = Date.now() + 4000;
+      return "";
+    }
+  }
+}
+
 async function translateAll(rows, from, to, token) {
   const out = new Array(rows.length), signal = camCtrl && camCtrl.signal, cache = new Map();
   let done = 0, ok = 0;
-  for (let i = 0; i < rows.length; i += 4) {
-    const part = rows.slice(i, i + 4);
-    const res = await Promise.all(part.map(p => {
-      const key = p.text;
-      if (!cache.has(key)) {
-        cache.set(key, translate(p.text, from, to, signal, true).then(r => (r && r.text) || "").catch(() => ""));
-      }
-      return cache.get(key);
-    }));
+  for (let i = 0; i < rows.length; i++) {
+    const key = rows[i].text;
+    if (!cache.has(key)) cache.set(key, lineOnce(key, from, to, signal));
+    const r = await cache.get(key);
     if (token !== camRun) return null;
-    res.forEach((r, k) => { out[i + k] = r; if (r) ok++; });
-    done += part.length;
+    out[i] = r; if (r) ok++;
+    done++;
     setSt(`${T.work} ${done}/${rows.length}`);
+    if (i + 1 < rows.length) await pause(450);   // فاصل بسيط بين السطور
   }
   out.ok = ok;
   return out;
@@ -992,7 +1228,7 @@ function drawPara(ctx, p, text, dir, all) {
   const bx = Math.max(0, Math.min(ctx.canvas.width - w, dir === "rtl" ? p.x1 - w : p.x0));
   const bottom = Math.min(ctx.canvas.height - 2, roomBelow(p, all));
   const room = Math.max(h0, bottom - p.y0);            // مساحة لحد السطر اللي تحته
-  const maxH = Math.min(room, Math.max(h0, Math.min(room, h0 * 3.2)));
+       const maxH = Math.min(room, Math.max(h0, Math.min(room, h0 * 3.2)));
   const min = Math.max(7, Math.round(perLine * 0.42));
   // مقاس الخط من عرض كلام المصدر نفسه (بيشتغل مع أي لغة وأي خط)
   ctx.font = `100px ${CAMFONT}`;
@@ -1073,6 +1309,7 @@ function renderCam() {
 const GEM_URL = "https://filo-gemini.filiorobin97.workers.dev";  // البروكسي بتاعنا: المفتاح جوه السيرفر مش في الصفحة
 const GEM_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.6-flash"];          // السريع الأول، والأقوى لو فشل
 let gemOff = 0;      // لو فشل بنبطّله نص ساعة بدل ما نعطّل كل صورة
+let gemQuota = false; // خلصت حصة الصور النهاردة (السيرفر قالها): بنروح OCR على طول
 let gemDead = false; // المفتاح نفسه مرفوض (401/403): مش بنحاول تاني خالص
 
 function shrinkTo(src, max) {
@@ -1096,9 +1333,10 @@ function gemPrompt(from, to) {
     "STEP 3 - Translate using that understanding, so a word gets the meaning that fits this page and the same column keeps a consistent form. Write natural, idiomatic " + t + " as a native speaker writes it - never word by word, never a literal calque. If the page is a grammar table of verb forms, translate each cell as the verb form it represents (base form, past simple, past participle), not as an adjective.",
     "If a line is an idiom, a proverb, slang or a figure of speech, translate what it means in " + t + ", not the words of it.",
     "If a line has a person name, a brand or a place name, write it the way a native " + t + " speaker writes it (transliterate it); never translate a name word by word.",
+    nameHint(),
     "Give one clean translation per line: no alternatives, no slashes, no notes in brackets.",
     "If a line is already written in " + t + ", repeat it unchanged.",
-    "Keep phone numbers, dates, times, prices and codes exactly as written; never change or reorder digits.",
+    "Keep phone numbers, dates, times, prices and codes exactly as written; never change or reorder digits, never add a leading zero, and if a line uses Arabic-Indic digits (١٢٣) keep them Arabic-Indic.",
     "One entry per text line, and never split a single line into two entries. The exception is a sentence that wraps onto the next visual line (a paragraph, or a cell whose text continues): then give ONE entry for the whole sentence and make its box cover all the lines it occupies, so the translation reads as one natural sentence.",
     "STEP 4 - Check your answer before sending it: for every line ask whether the translation is correct in this context, whether the verb form or tense matches the column, whether the wording is natural, and whether the numbers are unchanged. Fix every mistake you find, then send the corrected version.",
     'Give the rectangle around each line as an object with four integers 0-1000 measured from the left and top edge of the image: "box": {"left": 120, "top": 240, "right": 380, "bottom": 275}. Make it as tight as possible around that line only: it must never cover the neighbouring line or column.',
@@ -1125,7 +1363,7 @@ function gemMerge(rows, rev) {
   const list = (rev && Array.isArray(rev.lines)) ? rev.lines : null;
   if (!list || list.length !== rows.length) return null;
   return rows.map((r, i) => {
-    const tr = String((list[i] && list[i].translation) || "").trim();
+    const tr = fixNames(r.text, keepDigits(r.text, String((list[i] && list[i].translation) || "").trim()));
     return tr ? Object.assign({}, r, {tr}) : r;
   });
 }
@@ -1146,7 +1384,7 @@ function gemRows(obj, src) {
   const rows = [];
   for (const l of list) {
     const text = String((l && l.text) || "").trim();
-    const tr = String((l && l.translation) || "").trim();
+    const tr = fixNames(text, keepDigits(text, String((l && l.translation) || "").trim()));
     if (!text || !tr) continue;
     let b = null;
     const bx0 = l.box;
@@ -1183,7 +1421,11 @@ async function gemCall(model, parts, ms, outer) {
       body: JSON.stringify({contents: [{parts}], generationConfig: {responseMimeType: "application/json"}}),
       signal: ctl.signal
     });
-    if (!res.ok) { const err = new Error("http " + res.status); err.code = res.status; throw err; }
+    if (!res.ok) {
+      const err = new Error("http " + res.status); err.code = res.status;
+      if (res.headers.get("x-filo-quota") === "out") { gemQuota = true; gemOff = Date.now() + 6 * 3600000; err.quota = true; }
+      throw err;
+    }
     const d = await res.json();
     const c = ((d.candidates || [])[0] || {}).content;
     const txt = (c && c.parts && c.parts[0] && c.parts[0].text) || "";
@@ -1217,6 +1459,7 @@ async function gemRead(img, from, to, token) {
       return {rows, src};
     } catch (e) {
       if (token !== camRun) return null;
+      if (e && e.quota) return null;                                                   // خلصت الحصة: منعيدش المحاولة
       if (e && (e.code === 401 || e.code === 403)) { gemDead = true; return null; }   // المفتاح مرفوض: منحاولش تاني
       await new Promise(r => setTimeout(r, 1200));                                    // 503/429: محاولة تانية بسرعة
     }
@@ -1297,7 +1540,7 @@ async function camera(file) {
     const boxed = work.filter(r => r.hasBox !== false).length;   // السطور اللي عندها مكان نرسمه
     camView = (work.length > 8 || boxed < work.length * 0.6) ? "list" : "draw";
     renderCam();
-    setSt(`${T.done} · ${engine === "gem" ? T.gem : engine === "cloud" ? T.ocrOn : T.ocrOff}`);
+    setSt(`${T.done} · ${engine === "gem" ? T.gem : engine === "cloud" ? T.ocrOn : T.ocrOff}` + (gemQuota && engine !== "gem" ? " · " + T.quotaOut : ""));
     $("camAgain").hidden = false;
     $("camMode").hidden = !work.length;
   } catch (e) {
@@ -1413,7 +1656,7 @@ function startMic() {
     r.interimResults = true;
     r.onresult = e => {
       if (mic !== m) return;
-      const t = base + [...e.results].map(x => x[0].transcript).join("");
+               const t = base + [...e.results].map(x => x[0].transcript).join("");
       if (t === m.text) return;
       const grew = t.length > m.text.length;
       m.text = t;
@@ -1536,7 +1779,6 @@ if ("serviceWorker" in navigator) {
 
   function configMissing() {
     var c = window.FIREBASE_CONFIG || {};
-              // جزء 3 من 3
     return !c.apiKey || !c.projectId || /PASTE_|PUT_|YOUR_/i.test(String(c.apiKey) + String(c.projectId));
   }
 

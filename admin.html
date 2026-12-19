@@ -53,6 +53,10 @@ button:disabled{opacity:.55}
 .coderow{display:flex;align-items:center;gap:8px;background:#17142e;border:1px solid #5a45b8;border-radius:10px;padding:10px;margin:8px auto}
 .coderow .c{font-family:monospace;font-size:20px;letter-spacing:4px;direction:ltr;flex:1;text-align:left}
 .coderow button{font-size:13px;padding:8px 12px}
+.qrow{display:flex;gap:8px;max-width:420px;margin:0 auto}
+.qrow input{flex:1;text-align:center;direction:ltr}
+.qrow button{font-size:16px;padding:12px 18px}
+.card .q{font-size:13px;opacity:.9;margin:6px 0;direction:rtl;text-align:right}
 .status{min-height:22px;font-size:14px;opacity:.85;margin:12px auto;line-height:1.6}
 #refresh{width:100%;max-width:420px;background:#17142e;border:1px solid #5a45b8;margin-top:22px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 auto 4px;max-width:520px}
@@ -97,6 +101,14 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
   <p id="genOut"></p>
   <p class="status" id="msg"></p>
 
+  <h3>حصة الصور اليومية</h3>
+  <p class="hint">صور Gemini بتتوزع بالتساوي على الأعضاء: كل ما العدد يزيد نصيب كل واحد يقل. اللي يخلص نصيبه بيكمل بالقراءة السحابية.</p>
+  <div class="qrow">
+    <input id="qDaily" type="number" min="1" max="100000" inputmode="numeric" placeholder="500">
+    <button id="qSave">حفظ</button>
+  </div>
+  <p class="status" id="qInfo"></p>
+
   <h3>المستخدمين</h3>
   <div id="users"></div>
 
@@ -125,7 +137,41 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
    ====================================================================== */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var users = [], codes = [], legacy = [], reports = [], db = null, auth = null, adminUid = "";
+  var users = [], codes = [], legacy = [], reports = [], usage = {}, quota = { daily: 500, members: 1 }, db = null, auth = null, adminUid = "";
+
+  // حصة الصور: إجمالي اليوم ÷ عدد الأعضاء (زي ما الـWorker بيحسبها بالظبط)
+  function shareNow() {
+    var daily = Number(quota.daily) > 0 ? Number(quota.daily) : 500;
+    var n = users.length > 0 ? users.length : (Number(quota.members) > 0 ? Number(quota.members) : 1);
+    return Math.max(1, Math.floor(daily / Math.max(1, n)));
+  }
+  function todayKey() { return new Date().toISOString().slice(0, 10); }
+  function usedToday(uid) {
+    var u = usage[uid];
+    if (!u || u.day !== todayKey()) return 0;
+    return Number(u.count) || 0;
+  }
+  function renderQuota() {
+    var box = $("qInfo"); if (!box) return;
+    var n = users.length || Number(quota.members) || 1;
+    box.textContent = "الأعضاء: " + n + " · نصيب كل عضو: " + shareNow() + " صورة في اليوم · الإجمالي: " + (Number(quota.daily) || 500);
+    if ($("qDaily") && document.activeElement !== $("qDaily")) $("qDaily").value = Number(quota.daily) || 500;
+  }
+  async function saveQuota() {
+    var daily = Math.max(1, Math.min(100000, Math.round(Number($("qDaily").value) || 500)));
+    try {
+      await withTimeout(ready().collection("config").doc("quota").set({
+        daily: daily, members: users.length || 1, updatedAt: stamp()
+      }, { merge: true }), 15000);
+      quota.daily = daily; quota.members = users.length || 1;
+      msg("✅ الحصة اتحفظت: " + daily + " صورة في اليوم، نصيب كل عضو " + shareNow());
+      renderQuota(); renderUsers();
+    } catch (e) {
+      msg(/permission-denied/i.test((e && (e.code || e.message)) || "")
+        ? "❌ القواعد لسه مش مرفوعة (محتاجة match /config) — ارفع firestore.rules الأول"
+        : "❌ مش عارف يحفظ، جرب تاني");
+    }
+  }
   var keepLoginMessage = false;
 
   function msg(m) { $("msg").textContent = m || ""; }
@@ -274,7 +320,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
 
   async function toggle(u) {
     var next = isBlocked(u) ? "active" : "blocked";
-    try {
+           try {
       var d = ready();
       await withTimeout(d.collection("members").doc(u.id).update({ status: next, blocked: next === "blocked" }), 15000);
       msg(next === "blocked" ? "🚫 اتوقف: " + (u.name || "") + " — التطبيق بتاعه هيقفل أول ما يفتحه" : "✅ اتفتح: " + (u.name || ""));
@@ -308,6 +354,10 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
       card.append(nm);
       card.append(el("div", "row", "📱 " + (u.phone || "")));
       card.append(el("div", "row", "🔑 " + (u.code || "") + (when(u.createdAt) ? "  ·  📅 " + when(u.createdAt) : "")));
+      var used = usedToday(u.id), share = shareNow();
+      var q = el("div", "q", "🖼 صور النهاردة: " + used + " من " + share);
+      if (used >= share) q.append(el("span", "badge no", "بقاله على OCR"));
+      card.append(q);
       var btns = el("div", "btns");
       var b = el("button", blocked ? "ok" : "no", blocked ? "✅ فك الحجب" : "🚫 احجب الحساب");
       b.onclick = function () { if (b.disabled) return; b.disabled = true; toggle(u).then(function () { b.disabled = false; }); };
@@ -431,16 +481,36 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
           $("msgsHint").textContent = "⚠️ قسم الرسائل محتاج إنك ترفع firestore.rules الجديدة (match /reports).";
         }
       }
+      // عدّاد صور النهاردة لكل عضو
+      try {
+        var us = await withTimeout(d.collection("usage").get(), 12000);
+        usage = {};
+        us.docs.forEach(function (doc) { usage[doc.id] = doc.data() || {}; });
+      } catch (e) { usage = {}; }
+      // إعدادات الحصة
+      try {
+        var qd = await withTimeout(d.collection("config").doc("quota").get(), 12000);
+        var qv = (qd.exists && qd.data()) || {};
+        quota = { daily: Number(qv.daily) > 0 ? Number(qv.daily) : 500, members: Number(qv.members) > 0 ? Number(qv.members) : 1 };
+      } catch (e) { quota = { daily: 500, members: 1 }; }
       // حسابات النسخة القديمة (لو موجودة) — للعرض بس
       try {
         var old = await withTimeout(d.collection("users").get(), 12000);
         legacy = old.docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data()); });
       } catch (e) { legacy = []; }
       renderUsers();
+      renderQuota();
       renderCodes();
       renderLegacy();
       renderBadge();
       if (!$("msgs").hidden) renderMsgs();
+      if (quota.members !== (users.length || 1)) {
+        try {
+          await withTimeout(d.collection("config").doc("quota").set({ members: users.length || 1, daily: Number(quota.daily) || 500 }, { merge: true }), 12000);
+          quota.members = users.length || 1;
+          renderQuota();
+        } catch (e) {}
+      }
       if (!quiet) {
         var blocked = users.filter(isBlocked).length;
         msg(users.length + " مستخدم · " + blocked + " موقوف · " + codes.filter(function (c) { return !c.used; }).length + " كود متاح");
@@ -459,6 +529,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
   $("msgsBack").onclick = function () { $("msgs").hidden = true; };
   $("genBtn").onclick = generate;
   $("refresh").onclick = function () { load(); };
+  $("qSave").onclick = function () { saveQuota(); };
   $("genOut").onclick = function () {
     var c = this.textContent.trim();
     if (!c) return;

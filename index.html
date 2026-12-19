@@ -606,32 +606,50 @@ function fixNames(src, out) {
   return o.replace(/\b(Vilo|Philo|Fillo|Fielo|Fylo|Villo|Filow)\b/g, "Filo");
 }
 
-// ===== الأرقام والتواريخ بتفضل زي ما هي: ١٢/٣/٢٠٢٧ مش 12/03/2027 =====
+// ===== الأرقام والتواريخ: نفس القيمة ونفس الترتيب، ونظام الأرقام بيتبع لغة الترجمة =====
+// عربي → إنجليزي: ٢٥ تبقى 25 و ١٢/٣/٢٠٢٧ تبقى 12/3/2027 (من غير صفر زيادة)
+// إنجليزي → عربي: 25 تبقى ٢٥
 const DIGRUN = /[0-9\u0660-\u0669]+(?:[\/\-.،:][0-9\u0660-\u0669]+)*/g;
+const AR_NUM_LANGS = ["ar", "fa", "ur", "sd", "ug", "ps", "ckb"];
+
+function isArNum(to) { return AR_NUM_LANGS.indexOf(String(to)) >= 0; }
+
+// بنحوّل أرقام النص لنظام اللغة اللي بنترجم لها (نفس الرقم، شكل مختلف)
+function toNumSystem(str, arabic) {
+  return String(str).replace(/[0-9\u0660-\u0669]/g, ch => {
+    const d = ch >= "0" && ch <= "9" ? ch.charCodeAt(0) - 48 : ch.charCodeAt(0) - 0x0660;
+    return arabic ? String.fromCharCode(0x0660 + d) : String(d);
+  });
+}
 
 function digNorm(t) {
-  return String(t)
-    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+  return toNumSystem(String(t), false)
     .split(/[\/\-.،:]/)
     .map(x => x.replace(/^0+(?=\d)/, ""))
     .join("/");
 }
 
-function keepDigits(src, out) {
+// بنرجّع قيمة الرقم زي ما هي في الأصل (عشان مفيش صفر زيادة ولا رقم بيتغير)،
+// وبعدين بنكتبه بأرقام لغة الترجمة — مش بنرجّع شكل الأصل.
+function keepDigits(src, out, to) {
+  const arabic = isArNum(to);
   const s = String(src || ""), o = String(out || "");
-  if (!o || !/[0-9\u0660-\u0669]/.test(s)) return out;
-  const a = s.match(DIGRUN) || [];
-  const b = o.match(DIGRUN) || [];
-  if (!a.length || !b.length) return out;
+  if (!o) return out;
   const want = new Map();
-  a.forEach(t => { const k = digNorm(t); if (!want.has(k)) want.set(k, t); });
-  let changed = false;
-  const fixed = o.replace(DIGRUN, t => {
+  (s.match(DIGRUN) || []).forEach(t => { const k = digNorm(t); if (!want.has(k)) want.set(k, t); });
+  return o.replace(DIGRUN, t => {
     const w = want.get(digNorm(t));
-    if (w != null && w !== t) { changed = true; return w; }
-    return t;
+    return toNumSystem(w != null ? w : t, arabic);
   });
-  return changed ? fixed : o;
+}
+
+// تنظيف بسيط: علامات عربي معلّقة (تشكيل/تطويل/محارف خفية) في ترجمة مش عربية
+function cleanOut(text, to) {
+  let t = String(text || "");
+  if (!t) return t;
+  if (!isArNum(to)) t = t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\uFEFF]/g, "");
+  else t = t.replace(/[\u200B-\u200F\uFEFF]/g, "");
+  return t.replace(/\s{2,}/g, " ").trim();
 }
 
 const HARD_WORDS = /(لسه|بجد|معلش|طيب|برضو|استنى)/;
@@ -660,7 +678,7 @@ function textPrompt(from, to) {
     "Translate what it really means, the way a native " + t + " speaker says it: idioms, proverbs, slang and figures of speech by their meaning, never word by word.",
     "If the text has a person name, a brand or a place name, write it the way a native " + t + " speaker writes it (transliterate it) and never translate a name word by word.",
     nameHint(),
-    "Keep every number, date, time, price and phone number exactly as written: never add a leading zero, never reorder digits, and if the source uses Arabic-Indic digits (١٢٣) keep them Arabic-Indic.",
+    "Keep every number, date, time, price and phone number at the same value and in the same order: never add or drop a zero, never reorder digits. Write the digits in the target language's numerals - Latin digits (123) for English and most languages, Arabic-Indic digits (١٢٣) for Arabic.",
     "If the text is misspelled, work out the intended words and translate those.",
     "Keep the speaker exactly as the source says: if it is first person (I), keep first person; never turn I into he or they.",
     (to === "ar" ? "Write Modern Standard Arabic (فصحى) that reads naturally, not a dialect; for an idiom you may use the well-known Arabic equivalent idiom. If the source itself is Egyptian colloquial, keep it colloquial." : "Keep the same register as the source."),
@@ -673,7 +691,7 @@ function textPrompt(from, to) {
 async function gemText(text, from, to, signal) {
   const obj = await gemCall(GEM_MODELS[0], [{text: textPrompt(from, to) + "\n\nText: " + text}], 6500, signal);
   const out = obj && (obj.t || obj.translation || obj.text);
-  return out ? fixNames(text, keepDigits(text, String(out).trim())) : "";
+  return out ? cleanOut(fixNames(text, keepDigits(text, String(out).trim(), to)), to) : "";
 }
 
 async function translate(text, from, to, signal, fast) {
@@ -692,13 +710,13 @@ async function translate(text, from, to, signal, fast) {
         const g = await gemText(text, from, to, signal);
         if (g) { write(key, {t: g}); return {text: g}; }
       } catch (e) {
-        if (e && (e.code === 401 || e.code === 403)) gemDead = true;   // مرفوض: منحاولش تاني
-      }
+        if (e && (e.code === 401 || e.code === 403)) gemDead = true;   // مرفوض: منحاولش تاني 
+                 }
     }
     const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(q)}`, {signal: stop.signal});
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    const out = fixNames(text, keepDigits(text, data[0].map(p => p[0]).join("")));
+    const out = cleanOut(fixNames(text, keepDigits(text, data[0].map(p => p[0]).join(""), to)), to);
     if (out) write(key, {t: out});
     return {text: out};
   } catch (e) {
@@ -718,8 +736,8 @@ function fill() {
   $("camFrom").value = values.camFrom;
 }
 
-async function setUI(code) { 
-       let next = code === "ar" ? AR : code === "en" ? EN : read("filoT2_" + code, null);
+async function setUI(code) {
+  let next = code === "ar" ? AR : code === "en" ? EN : read("filoT2_" + code, null);
   if (next) next = {...EN, ...next};
   if (!next) {
     $("list").textContent = T.work;
@@ -1209,7 +1227,7 @@ function roomBelow(p, all) {
 // نغطي الكلام الأصلي ونكتب الترجمة مكانه: حجم مقروء، محاذاة صح، من غير تداخل
 function drawPara(ctx, p, text, dir, all) {
   const h0 = Math.max(8, p.y1 - p.y0), width0 = Math.max(20, p.x1 - p.x0);
-  const perLine = h0 / Math.max(1, p.linesN || (p.lines || [1]).length);
+       const perLine = h0 / Math.max(1, p.linesN || (p.lines || [1]).length);
   const info = measure(ctx, p);
   const fl = (p.lines && p.lines[0]) || p;
   const fm = measure(ctx, fl);
@@ -1228,7 +1246,7 @@ function drawPara(ctx, p, text, dir, all) {
   const bx = Math.max(0, Math.min(ctx.canvas.width - w, dir === "rtl" ? p.x1 - w : p.x0));
   const bottom = Math.min(ctx.canvas.height - 2, roomBelow(p, all));
   const room = Math.max(h0, bottom - p.y0);            // مساحة لحد السطر اللي تحته
-       const maxH = Math.min(room, Math.max(h0, Math.min(room, h0 * 3.2)));
+  const maxH = Math.min(room, Math.max(h0, Math.min(room, h0 * 3.2)));
   const min = Math.max(7, Math.round(perLine * 0.42));
   // مقاس الخط من عرض كلام المصدر نفسه (بيشتغل مع أي لغة وأي خط)
   ctx.font = `100px ${CAMFONT}`;
@@ -1262,11 +1280,22 @@ function drawPara(ctx, p, text, dir, all) {
   }
   const usedH = Math.min(maxH, fit.rows.length * fit.lh);
   const pad = Math.max(1.5, h0 * 0.07);
+  // بنوسّع التغطية شوية: صندوق النموذج ساعات بيبقى أضيق من السطر الحقيقي،
+  // فبتفضل علامة أو حرف من الأصل باين جنب الترجمة. التوسيع بيقف عند حدود السطر اللي جنبه.
+  const exX = Math.max(3, Math.min(16, h0 * 0.5)), exY = Math.max(1.5, Math.min(8, h0 * 0.12));
+  let topLimit = 0;
+  for (const o of all) {
+    if (o === p) continue;
+    if (Math.min(p.x1, o.x1) - Math.max(p.x0, o.x0) > 0 && o.y1 <= p.y0 + 2) topLimit = Math.max(topLimit, o.y1 + 2);
+  }
+  const rectH = Math.min(Math.max(h0, usedH), Math.max(h0, bottom - p.y0));
+  const fy0 = Math.max(topLimit, p.y0 - pad - exY);
+  const fy1 = Math.min(bottom, p.y0 + rectH + pad + exY);
+  const fx0 = Math.max(Math.max(0, left), bx - pad - exX);
+  const fx1 = Math.min(Math.min(ctx.canvas.width, right), bx + w + pad + exX);
   const [r, g, bl] = info.color;
   ctx.fillStyle = `rgb(${r},${g},${bl})`;
-  // الصندوق مايعديش السطر اللي تحته عشان ماياكلش كلامه
-  const rectH = Math.min(Math.max(h0, usedH), Math.max(h0, bottom - p.y0)) + pad * 2;
-  ctx.fillRect(bx - pad, p.y0 - pad, w + pad * 2, rectH);
+  ctx.fillRect(fx0, fy0, Math.max(1, fx1 - fx0), Math.max(1, fy1 - fy0));
   ctx.fillStyle = (r * 0.3 + g * 0.59 + bl * 0.11) / 255 > 0.55 ? "#000" : "#fff";
   ctx.font = `${fit.size}px ${CAMFONT}`;
   ctx.direction = dir;
@@ -1336,7 +1365,7 @@ function gemPrompt(from, to) {
     nameHint(),
     "Give one clean translation per line: no alternatives, no slashes, no notes in brackets.",
     "If a line is already written in " + t + ", repeat it unchanged.",
-    "Keep phone numbers, dates, times, prices and codes exactly as written; never change or reorder digits, never add a leading zero, and if a line uses Arabic-Indic digits (١٢٣) keep them Arabic-Indic.",
+    "Keep phone numbers, dates, times, prices and codes at the same value and in the same order; never change or reorder digits, never add or drop a zero. Write the digits in the target language's numerals - Latin digits (123) for English and most languages, Arabic-Indic digits (١٢٣) for Arabic.",
     "One entry per text line, and never split a single line into two entries. The exception is a sentence that wraps onto the next visual line (a paragraph, or a cell whose text continues): then give ONE entry for the whole sentence and make its box cover all the lines it occupies, so the translation reads as one natural sentence.",
     "STEP 4 - Check your answer before sending it: for every line ask whether the translation is correct in this context, whether the verb form or tense matches the column, whether the wording is natural, and whether the numbers are unchanged. Fix every mistake you find, then send the corrected version.",
     'Give the rectangle around each line as an object with four integers 0-1000 measured from the left and top edge of the image: "box": {"left": 120, "top": 240, "right": 380, "bottom": 275}. Make it as tight as possible around that line only: it must never cover the neighbouring line or column.',
@@ -1359,11 +1388,11 @@ function gemReview(rows, from, to) {
   ].join("\n");
 }
 
-function gemMerge(rows, rev) {
+function gemMerge(rows, rev, to) {
   const list = (rev && Array.isArray(rev.lines)) ? rev.lines : null;
   if (!list || list.length !== rows.length) return null;
   return rows.map((r, i) => {
-    const tr = fixNames(r.text, keepDigits(r.text, String((list[i] && list[i].translation) || "").trim()));
+    const tr = cleanOut(fixNames(r.text, keepDigits(r.text, String((list[i] && list[i].translation) || "").trim(), to)), to);
     return tr ? Object.assign({}, r, {tr}) : r;
   });
 }
@@ -1378,13 +1407,13 @@ function readJson(txt) {
 }
 
 // بلوكات Gemini → نفس شكل الصفوف اللي بنرسم بيها (إحداثيات الصورة الحقيقية)
-function gemRows(obj, src) {
+function gemRows(obj, src, to) {
   // ساعات بيرجع المصفوفة على طول من غير {lines:[...]} — منرميش الصفحة كلها بسبب كده
   const list = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.lines)) ? obj.lines : [];
   const rows = [];
   for (const l of list) {
     const text = String((l && l.text) || "").trim();
-    const tr = fixNames(text, keepDigits(text, String((l && l.translation) || "").trim()));
+    const tr = cleanOut(fixNames(text, keepDigits(text, String((l && l.translation) || "").trim(), to)), to);
     if (!text || !tr) continue;
     let b = null;
     const bx0 = l.box;
@@ -1447,12 +1476,12 @@ async function gemRead(img, from, to, token) {
     try {
       const obj = await gemCall(model, [{inline_data: {mime_type: "image/jpeg", data}}, {text: prompt}]);
       if (token !== camRun) return null;
-      let rows = gemRows(obj, src);
+      let rows = gemRows(obj, src, to);
       if (!rows.length) continue;
       try {                                        // مراجعة قبل ما نعرض
         const rev = await gemCall(model, [{text: gemReview(rows, from, to)}]);
         if (token !== camRun) return null;
-        const fixed = gemMerge(rows, rev);
+        const fixed = gemMerge(rows, rev, to);
         if (fixed) rows = fixed;
       } catch (e) { /* المراجعة فشلت؟ بنكمل بالترجمة الأولى */ }
       if (token !== camRun) return null;
@@ -1599,7 +1628,7 @@ all(".to").forEach(s => s.value = "en");
 let mic = null, micRun = 0, silenceTimer = null, tickTimer = null, watchdogTimer = null;
 const MIC_SILENCE = 5000;    // سكوت: بعد ما تعدّي، المايك يقفل ويكتب اللي اتقال
 const MIC_MAX = 60000;       // أقصى مدة تسجيل: بعدها يقفل ويكتب اللي اتقال مهما كان في دوشة
-const MIC_FATAL = /not-allowed|service-not-allowed|audio-capture|language-not-supported/;
+       const MIC_FATAL = /not-allowed|service-not-allowed|audio-capture|language-not-supported/;
 
 function micButton(on, sec) {
   const b = $("micStop");
@@ -1656,7 +1685,7 @@ function startMic() {
     r.interimResults = true;
     r.onresult = e => {
       if (mic !== m) return;
-               const t = base + [...e.results].map(x => x[0].transcript).join("");
+      const t = base + [...e.results].map(x => x[0].transcript).join("");
       if (t === m.text) return;
       const grew = t.length > m.text.length;
       m.text = t;

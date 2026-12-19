@@ -57,6 +57,11 @@ button:disabled{opacity:.55}
 .qrow input{flex:1;text-align:center;direction:ltr}
 .qrow button{font-size:16px;padding:12px 18px}
 .card .q{font-size:13px;opacity:.9;margin:6px 0;direction:rtl;text-align:right}
+.sec{font-size:19px;margin:18px 0 6px;opacity:.95}
+.sec .cnt{font-size:14px;opacity:.7;font-weight:normal}
+.divider{border:0;border-top:1px solid #5a45b8;opacity:.6;margin:26px auto;max-width:520px}
+.card.vip{border-color:#ffc14d;box-shadow:0 0 0 1px #ffc14d inset}
+.card .btns .mv{background:#17142e;border:1px solid #8b2cff;color:#c9a8ff}
 .status{min-height:22px;font-size:14px;opacity:.85;margin:12px auto;line-height:1.6}
 #refresh{width:100%;max-width:420px;background:#17142e;border:1px solid #5a45b8;margin-top:22px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 auto 4px;max-width:520px}
@@ -110,6 +115,10 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
   <p class="status" id="qInfo"></p>
 
   <h3>المستخدمين</h3>
+  <p class="sec">⭐ المفضل <span class="cnt" id="vipCount"></span></p>
+  <div id="vips"></div>
+  <hr class="divider">
+  <p class="sec">👤 العاديين <span class="cnt" id="normCount"></span></p>
   <div id="users"></div>
 
   <h3>الأكواد</h3>
@@ -139,10 +148,18 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
   var $ = function (id) { return document.getElementById(id); };
   var users = [], codes = [], legacy = [], reports = [], usage = {}, quota = { daily: 500, members: 1 }, db = null, auth = null, adminUid = "";
 
-  // حصة الصور: إجمالي اليوم ÷ عدد الأعضاء (زي ما الـWorker بيحسبها بالظبط)
+  // ===== المفضل والعاديين =====
+  // المستوى متخزن في مستند العضو في حقل tier: "vip" أو "normal" (ومفيش حقل = عادي)
+  var VIP_MAX = 4;
+  function isVip(u) { return String((u && u.tier) || "") === "vip"; }
+  function vipUsers() { return users.filter(isVip); }
+  function normalUsers() { return users.filter(function (u) { return !isVip(u); }); }
+
+  // حصة الصور: إجمالي اليوم ÷ عدد الأعضاء العاديين (زي ما الـWorker بيحسبها بالظبط)
+  // المفضل مش بيتحسب ومش بياخد من الحصة
   function shareNow() {
     var daily = Number(quota.daily) > 0 ? Number(quota.daily) : 500;
-    var n = users.length > 0 ? users.length : (Number(quota.members) > 0 ? Number(quota.members) : 1);
+    var n = users.length > 0 ? normalUsers().length : (Number(quota.members) > 0 ? Number(quota.members) : 1);
     return Math.max(1, Math.floor(daily / Math.max(1, n)));
   }
   // نفس يوم الحصة اللي في الـWorker: 00:00 بتوقيت المحيط الهادي (10:00 القاهرة)
@@ -158,17 +175,18 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
   }
   function renderQuota() {
     var box = $("qInfo"); if (!box) return;
-    var n = users.length || Number(quota.members) || 1;
-    box.textContent = "الأعضاء: " + n + " · نصيب كل عضو: " + shareNow() + " صورة في اليوم · الإجمالي: " + (Number(quota.daily) || 500);
+    var v = vipUsers().length, n = normalUsers().length || Number(quota.members) || 1;
+    box.textContent = "المفضل: " + v + " · العاديين: " + n + " · نصيب كل عضو عادي: " + shareNow() +
+      " صورة في اليوم · الإجمالي: " + (Number(quota.daily) || 500);
     if ($("qDaily") && document.activeElement !== $("qDaily")) $("qDaily").value = Number(quota.daily) || 500;
   }
   async function saveQuota() {
     var daily = Math.max(1, Math.min(100000, Math.round(Number($("qDaily").value) || 500)));
     try {
       await withTimeout(ready().collection("config").doc("quota").set({
-        daily: daily, members: users.length || 1, updatedAt: stamp()
+        daily: daily, members: normalUsers().length || 1, updatedAt: stamp()
       }, { merge: true }), 15000);
-      quota.daily = daily; quota.members = users.length || 1;
+      quota.daily = daily; quota.members = normalUsers().length || 1;
       msg("✅ الحصة اتحفظت: " + daily + " صورة في اليوم، نصيب كل عضو " + shareNow());
       renderQuota(); renderUsers();
     } catch (e) {
@@ -290,7 +308,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
   var AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // من غير I و O و 0 و 1 عشان مش بتتلخبط
   function newCode() {
     var a = new Uint8Array(6), out = "";
-    crypto.getRandomValues(a);
+           crypto.getRandomValues(a);
     for (var i = 0; i < 6; i++) out += AB[a[i] % AB.length];
     return out;
   }
@@ -315,7 +333,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
       msg("❌ مش عارف يطلع كود جديد، جرب تاني");
     } catch (e) {
       msg(e && e.message === "sdk" ? "❌ محتاج نت عشان يشتغل" : e && e.message === "timeout" ? "❌ السيرفر مش بيرد، جرب تاني" : "❌ حصلت مشكلة في إنتاج الكود، اتأكد من النت");
-             } finally {
+    } finally {
       $("genBtn").disabled = false;
     }
   }
@@ -347,32 +365,74 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
     }
   }
 
+  // نقل عضو بين المفضل والعاديين (الأدمن بس هو اللي بيكتب في مستند العضو)
+  async function moveTier(u) {
+    var toVip = !isVip(u);
+    if (toVip && vipUsers().length >= VIP_MAX) {
+      msg("⭐ المفضل كامل (" + VIP_MAX + " أعضاء). انقل حد للعاديين الأول.");
+      return;
+    }
+    try {
+      await withTimeout(ready().collection("members").doc(u.id).update({ tier: toVip ? "vip" : "normal" }), 15000);
+      users = users.map(function (x) { return x.id === u.id ? Object.assign({}, x, { tier: toVip ? "vip" : "normal" }) : x; });
+      msg((toVip ? "⭐ بقى في المفضل: " : "👤 رجع للعاديين: ") + (u.name || ""));
+      renderUsers(); renderQuota(); syncMembers();
+    } catch (e) {
+      msg("❌ مش عارف ينقله، جرب تاني");
+    }
+  }
+
+  // بنحفظ عدد الأعضاء العاديين عشان الـWorker يحسب النصيب صح
+  async function syncMembers() {
+    var n = normalUsers().length || 1;
+    if (Number(quota.members) === n) return;
+    try {
+      await withTimeout(ready().collection("config").doc("quota").set({ members: n, daily: Number(quota.daily) || 500 }, { merge: true }), 12000);
+      quota.members = n;
+      renderQuota();
+    } catch (e) {}
+  }
+
+  function cardFor(u) {
+    var blocked = isBlocked(u), vip = isVip(u);
+    var card = el("div", "card" + (blocked ? " off" : "") + (vip ? " vip" : ""));
+    var nm = el("div", "nm", u.name || "(من غير اسم)");
+    nm.append(el("span", "badge " + (blocked ? "no" : "ok"), blocked ? "موقوف" : "شغال"));
+    if (vip) nm.append(el("span", "badge vip", "⭐ مفضل"));
+    card.append(nm);
+    card.append(el("div", "row", "📱 " + (u.phone || "")));
+    card.append(el("div", "row", "🔑 " + (u.code || "") + (when(u.createdAt) ? "  ·  📅 " + when(u.createdAt) : "")));
+    var used = usedToday(u.id), share = shareNow();
+    var q = el("div", "q", "🖼 صور النهاردة: " + used + (vip ? " (مفضل — مش بيتحسب)" : " من " + share));
+    if (!vip && used >= share) q.append(el("span", "badge no", "بقاله على OCR"));
+    card.append(q);
+    var btns = el("div", "btns");
+    var b = el("button", blocked ? "ok" : "no", blocked ? "✅ فك الحجب" : "🚫 احجب الحساب");
+    b.onclick = function () { if (b.disabled) return; b.disabled = true; toggle(u).then(function () { b.disabled = false; }); };
+    var lo = el("button", "lo", "🚪 تسجيل خروج");
+    lo.onclick = function () { if (lo.disabled) return; lo.disabled = true; kick(u).then(function () { lo.disabled = false; }); };
+    var mv = el("button", "mv", vip ? "👤 انقله للعاديين" : "⭐ انقله للمفضل");
+    if (!vip && vipUsers().length >= VIP_MAX) mv.style.opacity = "0.5";     // المفضل كامل: بيعتذر لما تدوس
+    mv.onclick = function () { if (mv.disabled) return; mv.disabled = true; moveTier(u).then(function () { mv.disabled = false; }); };
+    btns.append(b);
+    btns.append(lo);
+    btns.append(mv);
+    card.append(btns);
+    return card;
+  }
+
   function renderUsers() {
-    var box = $("users");
+    var vipBox = $("vips"), box = $("users");
+    if (!vipBox || !box) return;
+    vipBox.replaceChildren();
     box.replaceChildren();
-    if (!users.length) { box.append(el("p", "hint", "لسه مفيش حد سجل.")); return; }
-    users.slice().sort(byDate).forEach(function (u) {
-      var blocked = isBlocked(u);
-      var card = el("div", "card" + (blocked ? " off" : ""));
-      var nm = el("div", "nm", u.name || "(من غير اسم)");
-      nm.append(el("span", "badge " + (blocked ? "no" : "ok"), blocked ? "موقوف" : "شغال"));
-      card.append(nm);
-      card.append(el("div", "row", "📱 " + (u.phone || "")));
-      card.append(el("div", "row", "🔑 " + (u.code || "") + (when(u.createdAt) ? "  ·  📅 " + when(u.createdAt) : "")));
-      var used = usedToday(u.id), share = shareNow();
-      var q = el("div", "q", "🖼 صور النهاردة: " + used + " من " + share);
-      if (used >= share) q.append(el("span", "badge no", "بقاله على OCR"));
-      card.append(q);
-      var btns = el("div", "btns");
-      var b = el("button", blocked ? "ok" : "no", blocked ? "✅ فك الحجب" : "🚫 احجب الحساب");
-      b.onclick = function () { if (b.disabled) return; b.disabled = true; toggle(u).then(function () { b.disabled = false; }); };
-      var lo = el("button", "lo", "🚪 تسجيل خروج");
-      lo.onclick = function () { if (lo.disabled) return; lo.disabled = true; kick(u).then(function () { lo.disabled = false; }); };
-      btns.append(b);
-      btns.append(lo);
-      card.append(btns);
-      box.append(card);
-    });
+    var vips = vipUsers().slice().sort(byDate), norms = normalUsers().slice().sort(byDate);
+    if ($("vipCount")) $("vipCount").textContent = "(" + vips.length + " من " + VIP_MAX + ")";
+    if ($("normCount")) $("normCount").textContent = "(" + norms.length + ")";
+    if (!vips.length) vipBox.append(el("p", "hint", "مفيش حد في المفضل. دوس «انقله للمفضل» جنب أي عضو."));
+    vips.forEach(function (u) { vipBox.append(cardFor(u)); });
+    if (!norms.length) box.append(el("p", "hint", users.length ? "مفيش حد في العاديين." : "لسه مفيش حد سجل."));
+    norms.forEach(function (u) { box.append(cardFor(u)); });
   }
 
   function renderCodes() {
@@ -509,13 +569,7 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
       renderLegacy();
       renderBadge();
       if (!$("msgs").hidden) renderMsgs();
-      if (quota.members !== (users.length || 1)) {
-        try {
-          await withTimeout(d.collection("config").doc("quota").set({ members: users.length || 1, daily: Number(quota.daily) || 500 }, { merge: true }), 12000);
-          quota.members = users.length || 1;
-          renderQuota();
-        } catch (e) {}
-      }
+      syncMembers();
       if (!quiet) {
         var blocked = users.filter(isBlocked).length;
         msg(users.length + " مستخدم · " + blocked + " موقوف · " + codes.filter(function (c) { return !c.used; }).length + " كود متاح");

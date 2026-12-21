@@ -499,6 +499,11 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
       var b = el("button", "", "✅ تم");
       b.onclick = function () { if (b.disabled) return; b.disabled = true; markDone(r, b); };
       card.append(b);
+      if (r.kind === "signup") {
+        var ub = el("button", "", "🔓 افتح التسجيل");
+        ub.onclick = function () { if (ub.disabled) return; ub.disabled = true; unlockSignup(r, ub); };
+        card.append(ub);
+      }
       box.append(card);
     });
   }
@@ -515,6 +520,19 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
     } catch (e) {
       mmsg("❌ مش عارف يعدّل الرسالة، جرب تاني");
       b.disabled = false;
+    }
+  }
+
+  async function unlockSignup(r, b) {
+    mmsg("");
+    try {
+      var d = ready();
+      await withTimeout(d.collection("attempts").doc(String(r.phone || "")).set({ tries: 0, locked: false, at: stamp() }), 15000);
+      mmsg("✅ التسجيل اتفتح تاني لـ " + (r.phone || ""));
+      renderMsgs();
+    } catch (e) {
+      mmsg("❌ مش عارف يفتح التسجيل، جرب تاني");
+      if (b) b.disabled = false;
     }
   }
 
@@ -631,4 +649,4 @@ footer{font-size:12px;opacity:.55;margin:30px auto 10px}
 })();
 </script>
 </body>
-     </html>
+</html>

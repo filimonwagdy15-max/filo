@@ -168,7 +168,7 @@ body.locked #crashBar{display:block!important}
     document.body.classList.add("locked");
   } else if (b) {
     document.getElementById("stop").hidden = false;
-    document.getElementById("stopWho").textContent = (u.name || "") + " · " + (u.phone || u.email || "");
+    document.getElementById("stopWho").textContent = "";
     document.body.classList.add("locked");
   }
 })();
@@ -422,7 +422,7 @@ function langName(code, locale) {
 const IDIOM_LIST = [
   "break a leg","call it a day","under the weather","piece of cake","hit the sack","hit the hay",
   "spill the beans","once in a blue moon","bite the bullet","cost an arm and a leg","costs an arm and a leg",
-  "let the cat out of the bag","on the fence","sit on the fence","pull someone's leg","pull somebody's leg",
+       "let the cat out of the bag","on the fence","sit on the fence","pull someone's leg","pull somebody's leg",
   "ring a bell","cut corners","the ball is in your court","beat around the bush","a blessing in disguise",
   "burn the midnight oil","kill two birds with one stone","speak of the devil","the last straw","out of the blue",
   "in hot water","get the hang of","no pain no gain","actions speak louder than words","better late than never",
@@ -437,7 +437,7 @@ const IDIOM_LIST = [
   "sweep under the rug","burn the candle at both ends","let sleeping dogs lie","once bitten twice shy",
   "the early bird catches the worm","back to square one","bite the dust","break the news","call the shots",
   "cross that bridge when we come to it","make a long story short","down to earth","a drop in the ocean",
-  "every cloud has a silver lining","get out of hand","give someone the cold shoulder",
+       "every cloud has a silver lining","get out of hand","give someone the cold shoulder",
   "back to the drawing board","hit the books","in the nick of time","keep an eye on","learn by heart",
   "look on the bright side","make ends meet","no big deal","off the top of my head","on thin ice",
   "out of the question","play it by ear","put your foot down","rain cats and dogs","see eye to eye",
@@ -956,8 +956,8 @@ function inTargetScript(text, to) {
   const letters = text.match(/\p{L}/gu) || [];
   if (!letters.length) return true;
   return letters.filter(ch => re.test(ch)).length / letters.length >= 0.7;
-}
-// أرقام وتواريخ وموبايلات: مش بنترجمها عشان جوجل مابوّظهاش
+                   }
+     // أرقام وتواريخ وموبايلات: مش بنترجمها عشان جوجل مابوّظهاش
 function justNumbers(text) { return /\d/.test(text) && /^[\d\s\p{P}\p{S}]+$/u.test(text); }
 
 function turn(img, degrees) {
@@ -1008,7 +1008,7 @@ function blocksFromCloud(lines, rtl) {
     if (!ws.length) continue;
     const h = Math.max(...ws.map(w => w.Height)) || line.MaxHeight || 10;
     const y0 = Math.min(...ws.map(w => w.Top));
-    const y1 = Math.max(...ws.map(w => w.Top + w.Height));
+           const y1 = Math.max(...ws.map(w => w.Top + w.Height));
     const ordered = ws.slice().sort((a, b) => rtl ? b.Left - a.Left : a.Left - b.Left);
     let cur = null;
     for (const w of ordered) {
@@ -1475,7 +1475,7 @@ async function gemRead(img, from, to, token) {
     if (Date.now() > deadline) return null;
     try {
       const obj = await gemCall(model, [{inline_data: {mime_type: "image/jpeg", data}}, {text: prompt}]);
-      if (token !== camRun) return null;
+               if (token !== camRun) return null;
       let rows = gemRows(obj, src, to);
       if (!rows.length) continue;
       try {                                        // مراجعة قبل ما نعرض
@@ -1573,7 +1573,7 @@ async function camera(file) {
     $("camAgain").hidden = false;
     $("camMode").hidden = !work.length;
   } catch (e) {
-    if (token === camRun) setSt(String(e && e.name === "AbortError" ? T.canceled : T.error));
+           if (token === camRun) setSt(String(e && e.name === "AbortError" ? T.canceled : T.error));
   } finally {
     if (token === camRun) { busy = false; camCtrl = null; $("camCancel").hidden = true; }
   }
@@ -1767,9 +1767,7 @@ if ("serviceWorker" in navigator) {
     err(message || "");
   }
   function showStop() {
-    var u = me() || {};
-    var who = u.phone || "";
-    $("stopWho").textContent = (u.name || "") + (who ? " · " + who : "");
+    $("stopWho").textContent = "";
     stop.hidden = false; gate.hidden = true; lock();
   }
   function showApp() {
@@ -1852,6 +1850,32 @@ if ("serviceWorker" in navigator) {
     }), 20000);
   }
 
+  // ٣ محاولات كود غلط => نقفل التسجيل على الرقم ده لحد ما الإدارة تفتحه
+  async function badCode(phone, name) {
+    try {
+      var d = ready();
+      var ref = d.collection("attempts").doc(phone);
+      var snap = await withTimeout(ref.get(), 8000);
+      var tries = (snap.exists && snap.data() && Number(snap.data().tries)) || 0;
+      tries = tries + 1;
+      var locked = tries >= 3;
+      try {
+        if (snap.exists) await withTimeout(ref.update({ tries: tries, locked: locked, at: stamp() }), 10000);
+        else await withTimeout(ref.set({ tries: tries, locked: locked, at: stamp() }), 10000);
+      } catch (e) {}
+      if (locked) {
+        try {
+          await withTimeout(d.collection("reports").add({
+            kind: "signup", name: name || "", phone: phone || "", tries: tries,
+            message: "حاول يسجل " + tries + " مرات بكود غلط — " + (name || "") + " · " + (phone || ""),
+            status: "new", createdAt: stamp()
+          }), 10000);
+        } catch (e) {}
+        err("🚫 Too many wrong codes. Contact the admin to open registration again");
+      }
+    } catch (e) {}
+  }
+
   // ===== التسجيل =====
   async function register() {
     var name = $("gName").value.trim().replace(/\s+/g, " ");
@@ -1864,6 +1888,13 @@ if ("serviceWorker" in navigator) {
     if (!/^[A-Z0-9]{6}$/.test(code)) return err("The access code is exactly 6 letters or numbers");
     if (configMissing()) return err("⚠️ Firebase is not set up yet (see the note that came with the files)");
     if (!navigator.onLine) return err("You need internet once, just for registration");
+    try {
+      var dlock = ready();
+      var att = await withTimeout(dlock.collection("attempts").doc(phone).get(), 8000);
+      if (att.exists && att.data() && att.data().locked === true) {
+        return err("🚫 Too many wrong codes. Contact the admin to open registration again");
+      }
+    } catch (e) {}
     btn.disabled = true;
     err("⏳ Checking your code...");
     var mine = { name: name, phone: phone, code: code };
@@ -1911,6 +1942,7 @@ if ("serviceWorker" in navigator) {
       var m = (e && (e.code || e.message)) || "";
       if (m === "badcode" || /permission-denied|not-found/i.test(m)) {
         err("❌ That code is wrong or was already used. Ask the admin for a new one");
+        await badCode(phone, name);
       } else if (m === "retry") {
         err("❌ Your code was accepted but the account could not be saved. Check your internet and press the button again");
       } else if (m === "auth" || /auth\//.test(m)) {

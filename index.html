@@ -437,7 +437,7 @@ const IDIOM_LIST = [
   "sweep under the rug","burn the candle at both ends","let sleeping dogs lie","once bitten twice shy",
   "the early bird catches the worm","back to square one","bite the dust","break the news","call the shots",
   "cross that bridge when we come to it","make a long story short","down to earth","a drop in the ocean",
-       "every cloud has a silver lining","get out of hand","give someone the cold shoulder",
+  "every cloud has a silver lining","get out of hand","give someone the cold shoulder",
   "back to the drawing board","hit the books","in the nick of time","keep an eye on","learn by heart",
   "look on the bright side","make ends meet","no big deal","off the top of my head","on thin ice",
   "out of the question","play it by ear","put your foot down","rain cats and dogs","see eye to eye",
@@ -509,7 +509,7 @@ function stem(w) {
     s = s.slice(0, -2);
     if (/([b-df-hj-np-tv-z])\1$/.test(s)) s = s.slice(0, -1);
   }
-  else if (s.length > 4 && /es$/.test(s)) s = s.slice(0, -2);
+       else if (s.length > 4 && /es$/.test(s)) s = s.slice(0, -2);
   else if (s.length > 3 && /s$/.test(s) && !/ss$/.test(s)) s = s.slice(0, -1);
   return IRREG[s] || s;
 }
@@ -889,6 +889,7 @@ let camCtrl = null, camWorker = null;
 let camLast = null;            // آخر نتيجة ترجمة {src, rows, work, texts, dir}
 let camView = "draw";          // "draw" = على الصورة، "list" = قايمة نصية
 let camHinted = false;         // فيه سطور اترسمت كعلامة صغيرة (محتاجة ضغط عشان تتقرا)
+let camShowOriginal = false;   // بنعرض الصورة الأصلية من غير ترجمة
 const CAMFONT = '"Noto Sans","Noto Naskh Arabic","Noto Sans Arabic","Noto Sans Hebrew","Noto Sans Devanagari","Noto Sans Thai","Noto Sans CJK SC","Noto Sans JP",Arial,sans-serif';
 
 // حالة الكاميرا + سطر «كلم الإدارة» لو الحالة رسالة خطأ
@@ -944,8 +945,19 @@ function lines(blocks, from) {
   for (const o of out) {
     o.parts.sort((a, b) => rtl ? b.x0 - a.x0 : a.x0 - b.x0);
     o.text = o.parts.map(x => x.text).join(" ");
+    const trs = o.parts.map(x => (x && x.tr) || "").filter(Boolean);
+    if (trs.length) o.tr = trs.join(" ");
   }
   return out.sort((a, b) => a.y0 - b.y0 || (rtl ? b.x0 - a.x0 : a.x0 - b.x0));
+}
+
+
+// شريط الموبايل (الساعة/الشبكة/البطارية) مش جزء من الورقة: مش بنترجمه ومش بنمسحه
+function isStatusBar(r, src) {
+  const H = (src && src.height) || 0;
+  if (!H || r.y1 > H * 0.06) return false;
+  const t = String(r.text || "");
+  return /[٠-٩\d]\s*[:：]/.test(t) || /%/.test(t) || /(KB|MB)\/s/i.test(t);
 }
 
 // النص ده أصلاً بلغة الترجمة؟ (عشان مانترجمهوش ونبوّظ الصورة)
@@ -1007,8 +1019,8 @@ function blocksFromCloud(lines, rtl) {
     // الأرقام والتواريخ جزء من السطر: لو شيلناها الترجمة بتطلع ناقصة والأرقام تفضل مكشوفة
     const ws = (line.Words || []).filter(w => (w.WordText || "").trim());   // كل الكلمات بما فيها الشرطة والنقطتين
     if (!ws.length) continue;
-           const h = Math.max(...ws.map(w => w.Height)) || line.MaxHeight || 10;
-    const y0 = Math.min(...ws.map(w => w.Top));
+    const h = Math.max(...ws.map(w => w.Height)) || line.MaxHeight || 10;
+           const y0 = Math.min(...ws.map(w => w.Top));
     const y1 = Math.max(...ws.map(w => w.Top + w.Height));
     const ordered = ws.slice().sort((a, b) => rtl ? b.Left - a.Left : a.Left - b.Left);
     let cur = null;
@@ -1131,6 +1143,11 @@ async function translateAll(rows, from, to, token) {
   const out = new Array(rows.length), signal = camCtrl && camCtrl.signal, cache = new Map();
   let done = 0, ok = 0;
   for (let i = 0; i < rows.length; i++) {
+    if (rows[i].tr && String(rows[i].tr).trim()) {   // Gemini فهم الصفحة وترجمها في سياقها
+      out[i] = String(rows[i].tr).trim(); ok++; done++;
+      setSt(`${T.work} ${done}/${rows.length}`);
+      continue;
+    }
     const key = rows[i].text;
     if (!cache.has(key)) cache.set(key, lineOnce(key, from, to, signal));
     const r = await cache.get(key);
@@ -1159,14 +1176,29 @@ function measure(ctx, b) {
   const w = Math.max(1, x1 - x0 + 1), h = Math.max(1, y1 - y0 + 1);
   let d;
   try { d = ctx.getImageData(x0, y0, w, h).data; } catch (e) { return {color: [255, 255, 255], ink: 0, inkW: 0, inkColor: null}; }
-  const rs = [], gs = [], bs = [];
   const step = Math.max(1, Math.floor((w * h) / 4000));
+  const px = [];
   for (let i = 0; i < w * h; i += step) {
     const k = i * 4;
-    rs.push(d[k]); gs.push(d[k + 1]); bs.push(d[k + 2]);
+    px.push([d[k], d[k + 1], d[k + 2]]);
   }
-  const mid = a => { a.sort((x, y) => x - y); return a[Math.floor(a.length / 2)] || 0; };
-  const color = [mid(rs), mid(gs), mid(bs)];
+  const lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  // الخلفية = اللون الأكثر انتشارًا جوه المربع (ده اللي بنغطي بيه الأصل)
+  const buckets = new Map();
+  for (const c of px) {
+    const key = (c[0] >> 4) + "," + (c[1] >> 4) + "," + (c[2] >> 4);
+    const e = buckets.get(key) || {n: 0, r: 0, g: 0, b: 0};
+    e.n++; e.r += c[0]; e.g += c[1]; e.b += c[2];
+    buckets.set(key, e);
+  }
+  let top = null;
+  buckets.forEach(e => { if (!top || e.n > top.n) top = e; });
+  const color = top ? [Math.round(top.r / top.n), Math.round(top.g / top.n), Math.round(top.b / top.n)] : [255, 255, 255];
+  const bgLum = lum(color);
+  const sorted = px.slice().sort((A, B) => lum(A) - lum(B));
+  const at = f => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * f)))] || [0, 0, 0];
+  // الحبر = أغمق حبر لو الخلفية فاتحة، وأفتح حبر لو الخلفية غامقة
+  const inkColor = sorted.length ? (bgLum > 127 ? at(0.06) : at(0.94)) : null;
   const rows = new Array(h).fill(0), cols = new Array(w).fill(0);
   const ir = [], ig = [], ib = [];                       // ألوان الحبر (الكلام نفسه)
   for (let y = 0; y < h; y++) {
@@ -1181,8 +1213,25 @@ function measure(ctx, b) {
   let yA = -1, yB = -1, xA = -1, xB = -1;
   for (let y = 0; y < h; y++) if (rows[y] >= 2) { if (yA < 0) yA = y; yB = y; }
   for (let x = 0; x < w; x++) if (cols[x] >= 2) { if (xA < 0) xA = x; xB = x; }
-  const inkColor = ir.length > 8 ? [mid(ir), mid(ig), mid(ib)] : null;
   return {color: color, ink: yA < 0 ? 0 : yB - yA + 1, inkW: xA < 0 ? 0 : xB - xA + 1, inkColor: inkColor};
+}
+
+// توزيع متوازن: مفيش سطر آخر فيه كلمة أو اتنين لو ينفع ننقل من اللي قبله
+function balanceRows(ctx, rows, maxW) {
+  const out = rows.slice();
+  for (let guard = 0; guard < 3 && out.length >= 2; guard++) {
+    const last = out[out.length - 1].split(/\s+/).filter(Boolean);
+    if (last.length > 2) break;
+    const prev = out[out.length - 2].split(/\s+/).filter(Boolean);
+    if (prev.length < 4) break;
+    const moved = prev.pop();
+    const prevTxt = prev.join(" ");
+    const lastTxt = moved + " " + out[out.length - 1];
+    if (ctx.measureText(lastTxt).width > maxW) break;
+    out[out.length - 2] = prevTxt;
+    out[out.length - 1] = lastTxt;
+  }
+  return out;
 }
 
 // تقسيم النص على سطور بعرض معيّن. بنحاول الأول من غير ما نكسّر أي كلمة.
@@ -1256,13 +1305,87 @@ function shrinkToFree(p, placed) {
   return Object.assign({}, p, {x0: x0, x1: x1, y0: y0, y1: y1});
 }
 
+
+// لون الورق حوالين السطر: بناخده من شرايط فوق وتحت ويمين وشمال المربع،
+// عشان البقعة تبقى بنفس لون الورق حتى لو الخلفية ملونة أو متدرجة
+function bgAround(ctx, b) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const h = Math.max(6, b.y1 - b.y0), w = Math.max(6, b.x1 - b.x0);
+  const bandH = Math.max(3, Math.round(h * 0.35)), bandW = Math.max(3, Math.round(w * 0.04));
+  const strips = [
+    [b.x0, b.y0 - bandH - 1, b.x1, b.y0 - 1],          // فوق
+    [b.x0, b.y1 + 1, b.x1, b.y1 + bandH + 1],          // تحت
+    [b.x0 - bandW - 1, b.y0, b.x0 - 1, b.y1],          // شمال
+    [b.x1 + 1, b.y0, b.x1 + bandW + 1, b.y1]           // يمين
+  ];
+  const px = [];
+  for (const st of strips) {
+    const x0 = Math.max(0, Math.round(st[0])), y0 = Math.max(0, Math.round(st[1]));
+    const x1 = Math.min(W, Math.round(st[2])), y1 = Math.min(H, Math.round(st[3]));
+    const ww = x1 - x0, hh = y1 - y0;
+    if (ww < 2 || hh < 1) continue;
+    let d;
+    try { d = ctx.getImageData(x0, y0, ww, hh).data; } catch (e) { continue; }
+    const step = Math.max(1, Math.floor((ww * hh) / 1500));
+    for (let i = 0; i < ww * hh; i += step) {
+      const k = i * 4;
+      px.push([d[k], d[k + 1], d[k + 2]]);
+    }
+  }
+  if (!px.length) return null;
+  // اللون الأكثر انتشارًا (بنتجاهل الحبر الغامق لو فيه)
+  const lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  const light = px.filter(c => lum(c) > 90);
+  const use = light.length > px.length * 0.4 ? light : px;
+  const buckets = new Map();
+  for (const c of use) {
+    const key = (c[0] >> 4) + "," + (c[1] >> 4) + "," + (c[2] >> 4);
+    const e = buckets.get(key) || {n: 0, r: 0, g: 0, b: 0};
+    e.n++; e.r += c[0]; e.g += c[1]; e.b += c[2];
+    buckets.set(key, e);
+  }
+  let top = null;
+  buckets.forEach(e => { if (!top || e.n > top.n) top = e; });
+  return top ? [Math.round(top.r / top.n), Math.round(top.g / top.n), Math.round(top.b / top.n)] : null;
+}
+
 // تخطيط السطر: المقاس والمكان واللون — من غير رسم
-function layoutPara(ctx, p, text, dir, all) {
+// السطور اللي تحت بعض في نفس العمود = فقرة واحدة (نفس المقاس ونفس لون الخلفية)
+function groupRows(rows) {
+  const gid = new Array(rows.length).fill(-1);
+  const idx = rows.map((r, i) => i).filter(i => rows[i].hasBox !== false);
+  idx.sort((x, y) => rows[x].y0 - rows[y].y0);
+  let g = 0;
+  for (let k = 0; k < idx.length; k++) {
+    const i = idx[k];
+    if (gid[i] >= 0) continue;
+    gid[i] = g;
+    let cur = rows[i];
+    for (let m = k + 1; m < idx.length; m++) {
+      const j = idx[m];
+      if (gid[j] >= 0) continue;
+      const r = rows[j];
+      const ox = Math.min(cur.x1, r.x1) - Math.max(cur.x0, r.x0);
+      const wmin = Math.min(cur.x1 - cur.x0, r.x1 - r.x0);
+      const gap = r.y0 - cur.y1;
+      if (ox > wmin * 0.5 && gap > -4 && gap < Math.max(20, (cur.y1 - cur.y0) * 1.8)) { gid[j] = g; cur = r; }
+    }
+    g++;
+  }
+  return gid;
+}
+
+function layoutPara(ctx, p, text, dir, all, opt) {
+  opt = opt || {};
   const h0 = Math.max(8, p.y1 - p.y0), width0 = Math.max(20, p.x1 - p.x0);
-  const perLine = h0 / Math.max(1, p.linesN || (p.lines || [1]).length);
   const info = measure(ctx, p);
+  const around = bgAround(ctx, p);
+  if (around) info.color = around;   // لون الورق الحقيقي حوالين السطر
   const fl = (p.lines && p.lines[0]) || p;
   const fm = measure(ctx, fl);
+  // عدد السطور من ارتفاع الحبر الحقيقي، مش من رقم النموذج (النموذج بيبالغ فيبقى الخط صغير)
+  const inkH = info.ink > 3 ? info.ink : 0;
+  const perLine = Math.max(8, inkH ? Math.min(h0, inkH) : h0 / Math.max(1, p.linesN || 1));
   // مساحة أفقية إضافية لو مفيش بلوك تاني جنبنا في نفس السطر
   let left = 0, right = ctx.canvas.width;
   for (const o of all) {
@@ -1278,11 +1401,13 @@ function layoutPara(ctx, p, text, dir, all) {
   const bottom = Math.min(ctx.canvas.height - 2, roomBelow(p, all));
   const room = Math.max(h0, bottom - p.y0);
   const maxH = Math.min(room, Math.max(h0, Math.min(room, h0 * 3.2)));
-  const min = Math.max(9, Math.round(perLine * 0.42));      // مفيش خط أصغر من ٩: مش بنزحم الصورة
+  const min = Math.max(9, Math.round(perLine * 0.42));      // مفيش خط أصغر من ٩
   ctx.font = `100px ${CAMFONT}`;
   const unit = ctx.measureText(fl.text).width || 1;
   const byWidth = fm.inkW ? Math.round(fm.inkW / unit * 100) : 0;
-  const startSize = Math.max(min, Math.min(Math.round(perLine * 1.6), byWidth || Math.round(perLine * 0.85)));
+  // نبدأ من أكبر خط ممكن ونصغّر — عشان نملأ الصندوق بدل ما نبدأ صغير
+  let startSize = Math.max(min, Math.min(Math.round(h0 * 1.45), byWidth || Math.round(h0 * 1.25)));
+  if (opt.cap) startSize = Math.min(startSize, Math.max(min, opt.cap));   // نفس مقاس الفقرة
   const MAXROWS = 2;
   const ok = (rows, lh) => rows.length <= MAXROWS && rows.length * lh <= room &&
     rows.every(r => ctx.measureText(r).width <= w + 1);
@@ -1291,19 +1416,23 @@ function layoutPara(ctx, p, text, dir, all) {
     ctx.font = `${size}px ${CAMFONT}`;
     const lh = size * 1.22;
     const res = wrapText(ctx, text, w, false);
-    if (!res.broke && ok(res.rows, lh)) fit = {size: size, rows: res.rows, lh: lh};
+    if (!res.broke) {
+      const rows2 = balanceRows(ctx, res.rows, w);          // مفيش سطر بكلمة أو اتنين
+      if (ok(rows2, lh)) fit = {size: size, rows: rows2, lh: lh};
+    }
   }
-  for (let size = startSize; size >= min && !fit; size--) {      // لو مفيش فايدة: نكسر بالحرف
+  for (let size = startSize; size >= min && !fit; size--) {  // لو مفيش فايدة: نكسر بالحرف
     ctx.font = `${size}px ${CAMFONT}`;
     const lh = size * 1.22;
     const res = wrapText(ctx, text, w, true);
     if (ok(res.rows, lh)) fit = {size: size, rows: res.rows, lh: lh};
   }
-  // مش داخل حتى بخط ٩؟ منزحمش الصورة — بنحط علامة صغيرة والضغط بيفتح الترجمة
+  // مش داخل حتى بخط ٩؟ منزحمش الصورة — علامة صغيرة والضغط بيفتح الترجمة
   if (!fit) return {hint: true, x: bx, y: p.y0, w: w, h: Math.max(h0, 16)};
   const usedH = Math.min(maxH, fit.rows.length * fit.lh);
   const pad = Math.max(1.5, h0 * 0.07);
-  const exX = Math.max(3, Math.min(16, h0 * 0.5)), exY = Math.max(1.5, Math.min(8, h0 * 0.12));
+  // بنوسّع التغطية شوية زيادة عشان حروف الأصل ما تفضلش باينة تحت المربع
+  const exX = Math.max(6, Math.min(30, h0 * 0.9)), exY = Math.max(4, Math.min(20, h0 * 0.45));
   let topLimit = 0;
   for (const o of all) {
     if (o === p) continue;
@@ -1312,10 +1441,14 @@ function layoutPara(ctx, p, text, dir, all) {
   const rectH = Math.min(Math.max(h0, usedH), Math.max(h0, bottom - p.y0));
   const fy0 = Math.max(topLimit, p.y0 - pad - exY);
   const fy1 = Math.min(bottom, p.y0 + rectH + pad + exY);
-  const fx0 = Math.max(Math.max(0, left), bx - pad - exX);
-  const fx1 = Math.min(Math.min(ctx.canvas.width, right), bx + w + pad + exX);
-  return {hint: false, fx0: fx0, fy0: fy0, fx1: fx1, fy1: fy1, bx: bx, w: w,
-          size: fit.size, rows: fit.rows, lh: fit.lh, bg: info.color, ink: info.inkColor, dir: dir};
+  // المسح لازم يغطي السطر الأصلي كله + مكان الترجمة الجديدة (مش مكان الترجمة بس)
+  const fx0 = Math.max(Math.max(0, left), Math.min(p.x0, bx) - pad - exX);
+  const fx1 = Math.min(Math.min(ctx.canvas.width, right), Math.max(p.x1, bx + w) + pad + exX);
+  // محاذاة زي الأصل: عنوان في وسط الصفحة يفضل في النص
+  const W = ctx.canvas.width, cx = (p.x0 + p.x1) / 2;
+  const align = (Math.abs(cx - W / 2) < W * 0.07 && width0 < W * 0.72) ? "center" : (dir === "rtl" ? "right" : "left");
+  return {hint: false, fx0: fx0, fy0: fy0, fx1: fx1, fy1: fy1, bx: bx, w: w, align: align,
+          size: fit.size, rows: fit.rows, lh: fit.lh, bg: opt.bg || info.color, ink: info.inkColor, dir: dir};
 }
 
 // لون النص: لون حبر الأصل لو الفرق واضح، وإلا أبيض/أسود حسب الخلفية
@@ -1323,30 +1456,171 @@ function inkFor(L) {
   const lum = c => (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255;
   const bgL = lum(L.bg);
   const ink = L.ink && L.ink.length === 3 ? L.ink : (bgL > 0.55 ? [0, 0, 0] : [255, 255, 255]);
-  if (Math.abs(bgL - lum(ink)) < 0.28) return bgL > 0.55 ? [0, 0, 0] : [255, 255, 255];
-  return ink;
+  if (Math.abs(bgL - lum(ink)) < 0.45) return bgL > 0.55 ? [0, 0, 0] : [255, 255, 255];   // تباين ضعيف؟ أسود أو أبيض
+  // الحبر: لو لونه فيه تشبّع (أزرق/أحمر...) نحافظ عليه، ولو رمادي باهت نغمّقه لأسود صريح
+  const mx = Math.max(ink[0], ink[1], ink[2]), mn = Math.min(ink[0], ink[1], ink[2]);
+  const sat = mx ? (mx - mn) / mx : 0;
+  if (sat > 0.28 && mx > 60) {                                        // حبر ملوّن: نغمّقه شوية ونسيبه بلونه
+    const k = Math.min(1, 150 / Math.max(1, mx));
+    return [Math.round(ink[0] * k), Math.round(ink[1] * k), Math.round(ink[2] * k)];
+  }
+  return bgL > 0.55 ? [0, 0, 0] : [255, 255, 255];
 }
 
-function paintPara(ctx, L) {
-  const w = Math.max(1, L.fx1 - L.fx0), h = Math.max(1, L.fy1 - L.fy0);
-  const rad = Math.max(3, Math.min(9, h * 0.28));            // حواف مدورة زي Lens
+
+
+// بنلزق مستطيل المسح على الحبر الحقيقي جوه المنطقة (لو مربع النموذج مزحلق شوية)
+// عشان الكوريكتور يغطي الكلام الفعلي مش مكان تقريبي
+function snapToInk(ctx, r, bg) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const x0 = Math.max(0, Math.floor(r.x0)), y0 = Math.max(0, Math.floor(r.y0));
+  const x1 = Math.min(W, Math.ceil(r.x1)), y1 = Math.min(H, Math.ceil(r.y1));
+  const w = x1 - x0, h = y1 - y0;
+  if (w < 4 || h < 4) return r;
+  let d;
+  try { d = ctx.getImageData(x0, y0, w, h).data; } catch (e) { return r; }
+  const diff = (k) => Math.abs(d[k] - bg[0]) + Math.abs(d[k + 1] - bg[1]) + Math.abs(d[k + 2] - bg[2]) > 90;
+  const rows = new Array(h).fill(0), cols = new Array(w).fill(0);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const k = (y * w + x) * 4;
+      if (diff(k)) { rows[y]++; cols[x]++; }
+    }
+  }
+  const minR = Math.max(2, Math.round(w * 0.02)), minC = Math.max(2, Math.round(h * 0.06));
+  let yA = -1, yB = -1, xA = -1, xB = -1;
+  for (let y = 0; y < h; y++) if (rows[y] >= minR) { if (yA < 0) yA = y; yB = y; }
+  for (let x = 0; x < w; x++) if (cols[x] >= minC) { if (xA < 0) xA = x; xB = x; }
+  if (yA < 0 || xA < 0) return r;                       // مفيش حبر واضح: نسيبها زي ما هي
+  return {x0: x0 + xA - 2, y0: y0 + yA - 2, x1: x0 + xB + 3, y1: y0 + yB + 3, bg: r.bg};
+}
+
+// دمج مربعات المسح اللي بتلمس بعضها: بقعة واحدة نضيفة بدل مربعات ورا بعضها
+function mergeRects(list) {
+  const out = list.map(L => ({x0: L.x0, y0: L.y0, x1: L.x1, y1: L.y1, bg: L.bg}));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = 0; i < out.length && !changed; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i], b = out[j];
+        const ovx = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+        const ovy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+        const touchY = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+        const near = (b.y0 - a.y1 < 3 && a.y0 - b.y1 < 3);
+        if (ovx > 4 && (ovy > 0 || near) && touchY > -3) {
+          a.x0 = Math.min(a.x0, b.x0); a.y0 = Math.min(a.y0, b.y0);
+          a.x1 = Math.max(a.x1, b.x1); a.y1 = Math.max(a.y1, b.y1);
+          out.splice(j, 1); changed = true; break;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// لون شريط رفيع (متوسط) — بنستخدمه نعرف لون الورق فوق وتحت البقعة
+function stripColor(ctx, x0, y0, x1, y1) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const a = Math.max(0, Math.round(x0)), b = Math.max(0, Math.round(y0));
+  const c = Math.min(W, Math.round(x1)), d = Math.min(H, Math.round(y1));
+  if (c - a < 2 || d - b < 1) return null;
+  let px;
+  try { px = ctx.getImageData(a, b, c - a, d - b).data; } catch (e) { return null; }
+  let r = 0, g = 0, bl = 0, n = 0;
+  const step = Math.max(4, Math.floor((c - a) * (d - b) / 800) * 4);
+  for (let i = 0; i < px.length; i += step) { r += px[i]; g += px[i + 1]; bl += px[i + 2]; n++; }
+  return n ? [Math.round(r / n), Math.round(g / n), Math.round(bl / n)] : null;
+       }
+     
+// إحصائيات شريط: متوسط اللون ومدى السطوع (عشان نعرف فيه حبر ولا لأ)
+function stripStats(ctx, x0, y0, x1, y1) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const a = Math.max(0, Math.round(x0)), b = Math.max(0, Math.round(y0));
+  const c = Math.min(W, Math.round(x1)), d = Math.min(H, Math.round(y1));
+  if (c - a < 2 || d - b < 1) return null;
+  let px;
+  try { px = ctx.getImageData(a, b, c - a, d - b).data; } catch (e) { return null; }
+  let mn = 255, mx = 0, n = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+    if (l < mn) mn = l; if (l > mx) mx = l; n++;
+  }
+  return n ? {range: mx - mn, min: mn, max: mx} : null;
+}
+
+// مسح مستطيل بلون الورق نفسه (معتم ١٠٠٪) — زي الكوريكتور،
+// ولو الورق متدرّج بنعمل تدرّج من لون فوق للون تحت عشان البقعة ما تبانش
+function eraseRect(ctx, r) {
+  const x = Math.max(0, Math.round(r.x0)), y = Math.max(0, Math.round(r.y0));
+  const w = Math.max(1, Math.round(r.x1 - r.x0)), h = Math.max(1, Math.round(r.y1 - r.y0));
+  const top = stripColor(ctx, x + 2, y - 5, x + w - 2, y - 2);
+  const bot = stripColor(ctx, x + 2, y + h + 2, x + w - 2, y + h + 5);
+  const gradDiff = (top && bot) ? Math.abs(top[0] - bot[0]) + Math.abs(top[1] - bot[1]) + Math.abs(top[2] - bot[2]) : 0;
+  // لو الورق متدرّج: تدرّج من لون فوق للون تحت. لو مستوي: ننسخ شريط من فوق (ملمس الورق نفسه)
+  if (gradDiff <= 3) {
+    const sy = y - 8, sh = 5;
+    if (sy >= 0 && h > 2 && w > 4) {
+      const st = stripStats(ctx, x + 2, sy, x + w - 2, sy + sh);
+      if (st && st.range < 42) {
+        try {
+          ctx.save();
+          ctx.globalAlpha = 1;
+          ctx.drawImage(ctx.canvas, x, sy, w, sh, x, y, w, h);
+          ctx.restore();
+          return;
+        } catch (e) { /* لو فشل: نكمل باللون */ }
+      }
+    }
+  }
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,.32)";
-  ctx.shadowBlur = Math.max(2, Math.min(10, h * 0.2));        // blur خفيف
-  ctx.shadowOffsetY = 1;
-  roundRectPath(ctx, L.fx0, L.fy0, w, h, rad);
-  ctx.fillStyle = `rgb(${L.bg[0]},${L.bg[1]},${L.bg[2]})`;
-  ctx.fill();
+  ctx.globalAlpha = 1;
+  const flat = r.bg || [255, 255, 255];
+  if (top && bot) {
+    const diff = Math.abs(top[0] - bot[0]) + Math.abs(top[1] - bot[1]) + Math.abs(top[2] - bot[2]);
+    if (diff > 6) {
+      const gr = ctx.createLinearGradient(0, y, 0, y + h);
+      gr.addColorStop(0, `rgb(${top[0]},${top[1]},${top[2]})`);
+      gr.addColorStop(1, `rgb(${bot[0]},${bot[1]},${bot[2]})`);
+      ctx.fillStyle = gr;
+    } else {
+      ctx.fillStyle = `rgb(${top[0]},${top[1]},${top[2]})`;
+    }
+  } else {
+    ctx.fillStyle = `rgb(${flat[0]},${flat[1]},${flat[2]})`;
+  }
+  ctx.fillRect(x, y, w, h);
   ctx.restore();
+}
+
+// مسح الأصل: بنغطي مكان السطر بلون خلفيته نفسه (معتم ١٠٠٪)
+function erasePara(ctx, L) {
+  const w = Math.max(1, L.fx1 - L.fx0), h = Math.max(1, L.fy1 - L.fy0);
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = `rgb(${L.bg[0]},${L.bg[1]},${L.bg[2]})`;
+  ctx.fillRect(L.fx0, L.fy0, w, h);
+  ctx.restore();
+}
+
+// كتابة الترجمة على الخلفية النضيفة: أسود صريح، من غير مربعات ولا شفافية
+function drawTextPara(ctx, L) {
+  const h = Math.max(1, L.fy1 - L.fy0);
   const t = inkFor(L);
+  ctx.save();
+  ctx.globalAlpha = 1;
   ctx.fillStyle = `rgb(${t[0]},${t[1]},${t[2]})`;
   ctx.font = `${L.size}px ${CAMFONT}`;
   ctx.direction = L.dir;
-  ctx.textAlign = L.dir === "rtl" ? "right" : "left";
+  ctx.textAlign = L.align === "center" ? "center" : (L.dir === "rtl" ? "right" : "left");
   ctx.textBaseline = "middle";
-  const x = L.dir === "rtl" ? L.bx + L.w : L.bx;
+  const x = L.align === "center" ? L.bx + L.w / 2 : (L.dir === "rtl" ? L.bx + L.w : L.bx);
   const top = L.fy0 + Math.max(0, (h - L.rows.length * L.lh) / 2);
-  L.rows.forEach((row, i) => ctx.fillText(row, x, top + L.lh * (i + 0.5)));
+  // عزل الاتجاه: الأرقام والكلمات اللاتينية ما تقلبش ترتيب السطر العربي
+  // علامة العزل لازم تتبع اتجاه الترجمة نفسها: RLI للعربي و LRI للإنجليزي
+  const mark = L.dir === "rtl" ? "\u2067" : "\u2066";
+  L.rows.forEach((row, i) => ctx.fillText(mark + row + "\u2069", x, top + L.lh * (i + 0.5)));
+  ctx.restore();
 }
 
 // علامة صغيرة بدل ما نزحم السطر بخط مش مقروء
@@ -1367,40 +1641,55 @@ function drawHintMark(ctx, L) {
   ctx.fillText("⋯", L.x + w / 2, L.y + h / 2 + 1);
 }
 
+
+// نفس الكلام؟ (بنتجاهل التشكيل والعلامات والمسافات والأرقام العربي/اللاتيني)
+function sameText(a, b) {
+  const norm = s => String(s || "").toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+  const x = norm(a), y = norm(b);
+  if (!x || !y) return true;
+  return x === y;
+}
+
 // عرض النتيجة: ترجمة مرسومة على الصورة، أو قايمة نصية مرتبة تحتها
 function renderCam() {
   const list = $("camList"), cv = $("canvas"), btn = $("camMode");
   if (!camLast || !camLast.work.length) { list.hidden = true; list.replaceChildren(); btn.hidden = true; return; }
   btn.hidden = false;
-  if (camView === "list") {
-    btn.dataset.t = "camOnImage"; btn.textContent = T.camOnImage;
-    list.dir = camLast.dir; list.hidden = false; cv.hidden = true;
-    list.replaceChildren(...camLast.work.map((p, i) => {
-      const row = document.createElement("div"); row.className = "row";
-      const tx = document.createElement("div"); tx.className = "tx"; tx.textContent = camLast.texts[i] || p.text;
-      const or = document.createElement("div"); or.className = "or"; or.textContent = p.text;
-      row.append(tx, or); return row;
-    }));
-  } else {
-    btn.dataset.t = "camText"; btn.textContent = T.camText;
-    list.hidden = true; list.replaceChildren();
-    cv.hidden = false;
-    paint(camLast.src);
-    const ctx = cv.getContext("2d");
-    const placed = [];                       // المربعات اللي اترسمت — عشان مفيش واحد يمسح التاني
-    camHinted = false;
-    camLast.work.forEach((p, i) => {
-      const t = camLast.texts[i];
-      if (p.hasBox === false) return;                                             // مفيش مكان؟ نعرضها في القايمة بس
-      if (!t || t.trim().toLowerCase() === p.text.trim().toLowerCase()) return;   // مفيش تغيير؟ منرسمش
-      const p2 = shrinkToFree(p, placed);                                         // نقصّ عند حافة اللي قبله
-      if (!p2) return;
-      const L = layoutPara(ctx, p2, t, camLast.dir, camLast.rows);
-      if (L.hint) { drawHintMark(ctx, L); camHinted = true; return; }             // خط صغير أوي؟ علامة بدل الزحمة
-      placed.push({x0: L.fx0, y0: L.fy0, x1: L.fx1, y1: L.fy1});
-      paintPara(ctx, L);
-    });
-  }
+  list.hidden = true; list.replaceChildren();
+  cv.hidden = false;
+  btn.textContent = camShowOriginal ? "🔤 الترجمة" : "🖼 الصورة الأصلية";
+  paint(camLast.src);
+  if (camShowOriginal) { camHinted = false; return; }      // الصورة زي ما هي من غير ترجمة
+  const ctx = cv.getContext("2d");
+  const placed = [];
+  const items = [];
+  camHinted = false;
+  camLast.work.forEach((p, i) => {
+    const t = camLast.texts[i];
+    if (p.hasBox === false) return;
+    if (!t || sameText(t, p.text)) return;   // نفس النص؟ منلمسش السطر الأصلي خالص
+    const p2 = shrinkToFree(p, placed);
+    if (!p2) return;
+    const L = layoutPara(ctx, p2, t, camLast.dir, camLast.rows);
+    if (L.hint) { items.push({hint: L}); return; }
+    placed.push({x0: L.fx0, y0: L.fy0, x1: L.fx1, y1: L.fy1});
+    items.push({L: L});
+  });
+  // الأول: نمسح الكلام الأصلي كله (بعد دمج المربعات المتلامسة عشان مايفضلش شريحة حبر). بعدين: نكتب الترجمة
+  const rects = items.filter(it => it.L).map(it => {
+    const L = it.L;
+    const drawn = {x0: L.fx0, y0: L.fy0, x1: L.fx1, y1: L.fy1, bg: L.bg};
+    const ink = snapToInk(ctx, drawn, L.bg);
+    // نضمن إن مكان الكتابة نفسه مغطى كمان
+    return {x0: Math.min(ink.x0, drawn.x0), y0: Math.min(ink.y0, drawn.y0),
+            x1: Math.max(ink.x1, drawn.x1), y1: Math.max(ink.y1, drawn.y1), bg: L.bg};
+  });
+  rects.forEach(r => eraseRect(ctx, r));   // كل سطر بياخد بقعته لوحده عشان لون الورق يطابق مكانه
+  items.forEach(it => { if (it.hint) { drawHintMark(ctx, it.hint); camHinted = true; } else drawTextPara(ctx, it.L); });
 }
 
 // ===== Gemini مباشرة (أول محرك: بيقرا الصورة ويترجمها في سياقها) =====
@@ -1427,12 +1716,14 @@ function gemPrompt(from, to) {
     "Source language: " + f + " (" + from + "). Target language: " + t + " (" + to + ").",
     "",
     "STEP 1 - Understand the page first. Look at the whole image before writing anything: what is it (a grammar table, a poster, a menu, a sign, an article, an app screen), what is its subject, and how do the lines relate to each other. A table has columns that each keep one role; a sentence may continue on the next line.",
+    "Ignore anything that is not part of the document itself: a phone status bar at the very top (clock, battery, signal, network speed), buttons, browser bars, watermarks and page furniture. Never transcribe or translate them, and never give a box for them.",
     "STEP 2 - Transcribe every text line exactly as written, in reading order (top to bottom, and inside a line " + (rtl ? "right to left" : "left to right") + ").",
     "STEP 3 - Translate using that understanding, so a word gets the meaning that fits this page and the same column keeps a consistent form. Write natural, idiomatic " + t + " as a native speaker writes it - never word by word, never a literal calque. If the page is a grammar table of verb forms, translate each cell as the verb form it represents (base form, past simple, past participle), not as an adjective.",
     "If a line is an idiom, a proverb, slang or a figure of speech, translate what it means in " + t + ", not the words of it.",
     "If a line has a person name, a brand or a place name, write it the way a native " + t + " speaker writes it (transliterate it); never translate a name word by word.",
     nameHint(),
     "Give one clean translation per line: no alternatives, no slashes, no notes in brackets.",
+    "Abbreviations and labels are translated by meaning, never letter by letter: \"etc\" means \"and so on\" in the target language, never \"until when\"; \"e.g.\" means \"for example\"; \"i.e.\" means \"that is\". A grammar label like \"had + P.P\" or \"Form:\" stays a grammar label in the target language, written the same way it is written in a grammar book, not read as a sentence.",
     "If a line is already written in " + t + ", repeat it unchanged.",
     "Keep phone numbers, dates, times, prices and codes at the same value and in the same order; never change or reorder digits, never add or drop a zero. Write the digits in the target language's numerals - Latin digits (123) for English and most languages, Arabic-Indic digits (١٢٣) for Arabic.",
     "One entry per text line, and never split a single line into two entries. The exception is a sentence that wraps onto the next visual line (a paragraph, or a cell whose text continues): then give ONE entry for the whole sentence and make its box cover all the lines it occupies, so the translation reads as one natural sentence.",
@@ -1575,7 +1866,7 @@ function camHash(str) {
 function camCacheKey(img, from, to) {
   try {
     const small = shrinkTo(img, 160);
-           return camHash(small.toDataURL("image/jpeg", 0.5) + "|" + from + "|" + to + "|" + img.width + "x" + img.height);
+    return camHash(small.toDataURL("image/jpeg", 0.5) + "|" + from + "|" + to + "|" + img.width + "x" + img.height);
   } catch (e) { return ""; }
 }
 function camCacheGet(k) {
@@ -1662,7 +1953,9 @@ async function camera(file) {
     rows = lines(cam.blocks, from);
     if (!rows.length) { setSt(T.noText); return; }
     // سيب اللي أصلاً بلغة الترجمة، والأرقام، واللي مالوش معنى
-    rows.forEach(r => { r.skip = from === to || justNumbers(r.text) || inTargetScript(r.text, to); });
+    rows.forEach(r => {
+      r.skip = from === to || justNumbers(r.text) || inTargetScript(r.text, to) || isStatusBar(r, cam.src);
+    });
     work = rows.filter(r => !r.skip);
     if (work.length) {
       texts = await translateAll(work, from, to, token);
@@ -1718,24 +2011,39 @@ function openFull() {
 
 $("camCancel").onclick = () => cancelCam();
 $("camAgain").onclick = () => camera(null);
-$("camMode").onclick = () => { camView = camView === "list" ? "draw" : "list"; renderCam(); };
-// ضغطة على الصورة: لو فيه علامة «⋯» بنفتح القايمة، وإلا تكبير كامل
-$("canvas").onclick = () => { if (camHinted && camLast && camLast.work.length) { camView = "list"; renderCam(); } else openFull(); };
-// ضغط مطوّل: نشوف الأصل تحت الترجمة
-(function () {
-  const cv = $("canvas");
-  let tmr = null;
-  const stop = () => { if (tmr) { clearTimeout(tmr); tmr = null; } };
-  cv.addEventListener("pointerdown", () => {
-    stop();
-    tmr = setTimeout(() => { tmr = null; if (camLast && camLast.work.length) { camView = "list"; renderCam(); } }, 450);
-  });
-  ["pointerup", "pointercancel", "pointerleave"].forEach(e => cv.addEventListener(e, stop));
-})();
+$("camMode").onclick = () => { camShowOriginal = !camShowOriginal; renderCam(); };
+// ضغطة على كلمة في الصورة: نفتح الترجمة النصية بالكلمة دي. ضغطة في الفراغ: تكبير
+function rowAt(cv, ev) {
+  if (!camLast || !camLast.work || !camLast.work.length) return null;
+  const r = cv.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const x = (ev.clientX - r.left) * (cv.width / r.width);
+  const y = (ev.clientY - r.top) * (cv.height / r.height);
+  for (const p of camLast.work) {
+    if (p.hasBox === false || !p.text) continue;
+    if (x >= p.x0 - 6 && x <= p.x1 + 6 && y >= p.y0 - 6 && y <= p.y1 + 6) return p;
+  }
+  return null;
+}
+function openTextFor(text) {
+  const inp = $("input");
+  if (!inp) return;
+  inp.value = text || "";
+  const cf = $("camFrom"), ct = $("camTo"), f = $("from"), t = $("to");
+  if (cf && ct && f && t) { f.value = cf.value; t.value = ct.value; }
+  location.hash = "speak";
+  setTimeout(() => { try { run(); } catch (e) {} }, 200);
+}
+$("canvas").onclick = (ev) => {
+  if (camShowOriginal) return;
+  const p = rowAt($("canvas"), ev);
+  if (p && p.text) { openTextFor(p.text); return; }
+  openFull();
+};
 $("fullClose").onclick = () => { $("full").hidden = true; };
 $("full").onclick = e => { if (e.target.id === "full") $("full").hidden = true; };
 all("input[type=file]").forEach(i => i.onchange = () => { camera(i.files[0]); i.value = ""; });
-
+     
 fill();
 setUI(ui);
 route();
